@@ -12,9 +12,11 @@
   main { max-width: 560px; margin: 0 auto; }
   h1 { font-size: 21px; margin: 0 0 4px; color: var(--akzent); }
   p { margin: 0 0 10px; }
-  .auftrag { background: var(--flaeche); border-left: 4px solid var(--akzent); padding: 8px 10px;
-             border-radius: 6px; margin-bottom: 12px; }
-  .auftrag ol { margin: 4px 0 0; padding-left: 20px; }
+  .auftrag { background: var(--flaeche); border-left: 4px solid var(--akzent); padding: 6px 10px;
+             border-radius: 6px; margin-bottom: 8px; font-size: 16px; }
+  .auftrag summary { font-weight: 600; color: var(--akzent); }
+  .auftrag ol { margin: 4px 0 2px; padding-left: 20px; }
+  .hinweis { font-size: 14px; color: #555; margin: 6px 0 0; text-align: center; }
   /* Reglerleiste bleibt beim Scrollen oben, deshalb kompakt: zwei Regler je Zeile */
   .tw-bedienung { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; background: var(--flaeche);
                   border-radius: 8px; padding: 6px 10px 8px; position: sticky; top: 0; z-index: 1;
@@ -23,8 +25,11 @@
   .tw-bedienung input[type=range] { grid-column: 1 / 3; grid-row: 2; width: 100%; margin: 0;
                                     accent-color: var(--akzent); height: 26px; }
   .tw-wert { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .tw-bedienung button { grid-column: 1 / 3; font: inherit; font-weight: 600; color: #fff;
-                         background: var(--akzent); border: 0; border-radius: 6px; padding: 7px; margin-top: 4px; }
+  /* Umschalter Skizze, N, Q, M: immer nur ein Bild, damit alles auf einen Bildschirm passt */
+  .tw-ansicht { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px; }
+  .tw-ansicht button { font: inherit; font-size: 16px; font-weight: 600; color: var(--akzent); background: #fff;
+                       border: 2px solid var(--akzent); border-radius: 6px; padding: 5px 0; }
+  .tw-ansicht button.aktiv { color: #fff; background: var(--akzent); }
   .tw-griff { cursor: grab; touch-action: none; }
   .tw svg { display: block; width: 100%; height: auto; margin: 8px auto 0; }
   .tw-ablesen { font-size: 15px; color: var(--akzent); white-space: pre-line; text-align: center; margin-top: 6px; }
@@ -34,19 +39,20 @@
 <body>
 <main>
 <h1>Kettenkarussell: Schnittgrößen</h1>
-<p>Mast, Ausleger und Strebe. Rechts sitzt immer ein Fahrgast mit 100&nbsp;kg.
-Die Strebenpunkte D und E und der Fahrgast links lassen sich im Bild mit dem Finger ziehen.</p>
-<div class="auftrag">
-  Erst schätzen, dann prüfen:
+<details class="auftrag">
+  <summary>Aufträge: erst schätzen, dann prüfen</summary>
   <ol>
     <li>Links setzt sich ein Fahrgast mit 100&nbsp;kg hin. Was gilt im Mast unterhalb von D?</li>
     <li>Verschieben Sie D und E. Ändert sich das Moment <i>M<sub>A</sub></i> am Mastfuß?</li>
     <li>Wo muss E liegen, damit der Ausleger kein Moment hat?</li>
   </ol>
-</div>
+</details>
 <div class="tw" data-tragwerk="kar-demo" data-hoch></div>
+<p class="hinweis">Rechts sitzt immer ein Fahrgast mit 100&nbsp;kg. D, E und den Fahrgast links
+im Bild mit dem Finger ziehen.</p>
 <footer>N in kN, Q in kN, M in kNm. Vorzeichen nach Gross et al., Technische Mechanik 1:
-gestrichelte Faser innen, am Mast rechts, am Ausleger unten. Ebenes Modell im Gleichgewicht,
+gestrichelte Faser innen, am Mast rechts, am Ausleger unten. M auf der Zugseite, N und Q mit
+⊕ und ⊖. Ebenes Modell im Gleichgewicht,
 Eigengewicht vernachlässigt.</footer>
 </main>
 <script>
@@ -556,7 +562,10 @@ Eigengewicht vernachlässigt.</footer>
     bedien.innerHTML =
       regler('h', 'D über A', DEMO.h, KAR.h) + regler('a', 'E vor G', DEMO.a, KAR.a) +
       regler('kg', 'Fahrgast links', DEMO.kg, 0) + regler('w', 'Kette schräg', DEMO.w, 0) +
-      '<button type="button" class="tw-zeigen">Verläufe zeigen</button>';
+      (hoch
+        ? '<div class="tw-ansicht">' + [['skizze', 'Skizze'], ['N', 'N'], ['Q', 'Q'], ['M', 'M']]
+          .map(([k, t]) => `<button type="button" data-ansicht="${k}">${t}</button>`).join('') + '</div>'
+        : '<button type="button" class="tw-zeigen">Verläufe zeigen</button>');
     c.appendChild(bedien);
     const bild = document.createElement('div');
     c.appendChild(bild);
@@ -568,6 +577,7 @@ Eigengewicht vernachlässigt.</footer>
     const knopf = bedien.querySelector('.tw-zeigen');
     const skala = demoSkalen();
     let sichtbar = /print-pdf/.test(window.location.search);
+    let ansicht = 'skizze';
     const druck = /print-pdf/.test(window.location.search);
 
     let zug = null;
@@ -621,8 +631,9 @@ Eigengewicht vernachlässigt.</footer>
       anzeige('kg', kg ? `${kg} kg` : 'leer'); anzeige('w', grad ? `${grad}°` : '0°');
       const lastText = (sg) => (sg > 0 ? '100 kg' : `${kg} kg`);
       if (hoch) {
-        const s = svg(bild, 440, sichtbar ? 1030 : 400);
-        if (sichtbar) zeichneVerlaeufe(s, r, skala, 28, 330, { hoch: { ox: 220, dy: 345 }, titelX: (ox) => ox - 205,
+        sichtbar = ansicht !== 'skizze';
+        const s = svg(bild, 440, sichtbar ? 350 : 400);
+        if (sichtbar) zeichnePanel(s, r, ansicht, 220, 330, 28, skala[ansicht], { titelX: (ox) => ox - 205,
           lastBezug: KAR.F, griffe: (g, T) => griffe(g, r, T, 46) });
         else {
           const T = abb(220, 300, 23);
@@ -651,13 +662,16 @@ Eigengewicht vernachlässigt.</footer>
           `Einspannung ${zahl(r.AH)} kN waagerecht, ${zahl(r.AV)} kN senkrecht${trenn}` +
           `<i>M</i><sub>A</sub> = ${zahl(r.MA)} kNm, <i>M</i> im Gelenk = 0`
         : '';
-      knopf.textContent = sichtbar ? 'Verläufe verbergen' : 'Verläufe zeigen';
+      if (knopf) knopf.textContent = sichtbar ? 'Verläufe verbergen' : 'Verläufe zeigen';
+      bedien.querySelectorAll('[data-ansicht]').forEach((b) => b.classList.toggle('aktiv', b.dataset.ansicht === ansicht));
     }
     bedien.querySelectorAll('input').forEach((e) => {
       e.addEventListener('input', neu);
       e.addEventListener('keydown', (ev) => ev.stopPropagation());
     });
-    knopf.addEventListener('click', () => { sichtbar = !sichtbar; neu(); });
+    if (knopf) knopf.addEventListener('click', () => { sichtbar = !sichtbar; neu(); });
+    bedien.querySelectorAll('[data-ansicht]').forEach((b) =>
+      b.addEventListener('click', () => { ansicht = b.dataset.ansicht; neu(); }));
     neu();
   };
 
