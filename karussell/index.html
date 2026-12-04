@@ -53,7 +53,7 @@ Eigengewicht vernachlässigt.</footer>
 (function () {
   'use strict';
 
-  const ANTRAGEN = -1;
+  const ANTRAGEN = { N: -1, Q: -1, M: 1 };
 
   const NS = 'http://www.w3.org/2000/svg';
   const FARBE = { linie: '#1a1a1a', akzent: '#1f4e79', N: '#2d6a4f', Q: '#1f4e79', M: '#8a3b12',
@@ -283,7 +283,7 @@ Eigengewicht vernachlässigt.</footer>
       for (let j = 0; j <= 24; j++) {
         const s = a + (b - a) * j / 24;
         const v = j === 0 ? f(s + EPS) : j === 24 ? f(s - EPS) : f(s);
-        const [bx, by] = basis(s), d = ANTRAGEN * v * sk;
+        const [bx, by] = basis(s), d = ANTRAGEN[art] * v * sk;
         pkt.push({ s, v, x: bx + d * ns[0], y: by + d * ns[1] });
       }
     }
@@ -299,7 +299,7 @@ Eigengewicht vernachlässigt.</footer>
       if (Math.abs(v) < TOL) return;
       if (gesetzt.some((q) => Math.abs(q.s - s) < TOL && Math.abs(q.v - v) < TOL)) return;
       gesetzt.push({ s, v });
-      const [bx, by] = basis(s), sg = Math.sign(ANTRAGEN * v);
+      const [bx, by] = basis(s), sg = Math.sign(ANTRAGEN[art] * v);
       const dx = sg * ns[0], dy = sg * ns[1], d = Math.abs(v) * sk + 10;
       let x = bx + dx * d, y = by + dy * d, anker = 'middle';
       if (Math.abs(dx) > Math.abs(dy)) { anker = dx > 0 ? 'start' : 'end'; y += 8; }
@@ -315,7 +315,7 @@ Eigengewicht vernachlässigt.</footer>
         text(g, bx - 14 * ns[0], by + 8 - 14 * ns[1], '0', { 'text-anchor': ns[0] > 0 ? 'end' : 'middle',
           'font-size': 22, fill: farbe, 'font-weight': 600 });
       }
-      if (konst) { marke((a + b) / 2, va); continue; }
+      if (konst) { marke(a + (b - a) * (o.lage || 0.5), va); continue; }
       const vorher = i > 0 ? { va: f(k[i - 1] + EPS), vb: f(a - EPS) } : null;
       const vorherKonst = vorher && Math.abs(vorher.va - vorher.vb) < TOL && Math.abs(vorher.vb - va) < TOL;
       if (!vorherKonst) marke(a, va);
@@ -336,7 +336,7 @@ Eigengewicht vernachlässigt.</footer>
       const mitte = (sa + se) / 2;
       const q = b.pkt.filter((u) => Math.abs(u.v) >= 0.7 * b.max)
         .sort((u, w) => Math.abs(u.s - mitte) - Math.abs(w.s - mitte))[0];
-      const [bx, by] = basis(q.s), d = ANTRAGEN * q.v * sk * 0.5;
+      const [bx, by] = basis(q.s), d = ANTRAGEN[art] * q.v * sk * 0.5;
       text(g, bx + d * ns[0], by + d * ns[1] + 8, b.sg > 0 ? '⊕' : '⊖',
         { 'text-anchor': 'middle', 'font-size': 24, fill: farbe });
     }
@@ -348,7 +348,8 @@ Eigengewicht vernachlässigt.</footer>
     if (o.verlauf !== false)
       for (const st of r.staebe)
         if (art === 'N' || st.name !== 'strebe')
-          verlaufStab(g, T, st, art, sk, { null: art === 'Q' && st.name === 'mast', werte: o.werte });
+          verlaufStab(g, T, st, art, sk, { null: art === 'Q' && st.name === 'mast', werte: o.werte,
+            lage: st.name === 'mast' && r.seiten.length > 1 ? 0.8 : 0.5 });
     zeichneStruktur(g, r, T, { dicke: 4, strebe: art === 'N' ? 'voll' : 'blass', last: 'unten', lastBezug: o.lastBezug });
     bez(g, o.titelX ? o.titelX(ox) : ox - 100, T.Y(r.H) - 96, art, '', art === 'M' ? ' in kNm' : ' in kN',
       { fill: FARBE[art], 'font-size': 26 });
