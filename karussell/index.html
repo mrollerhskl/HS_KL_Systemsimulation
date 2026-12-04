@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kettenkarussell · Schnittgrößen</title>
+<style>
+  :root { --akzent: #1f4e79; --flaeche: #eaf0f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px 12px 28px; font-family: "Source Sans Pro", Helvetica, Arial, sans-serif;
+         font-size: 17px; line-height: 1.35; color: #1a1a1a; background: #fff; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 21px; margin: 0 0 4px; color: var(--akzent); }
+  p { margin: 0 0 10px; }
+  .auftrag { background: var(--flaeche); border-left: 4px solid var(--akzent); padding: 8px 10px;
+             border-radius: 6px; margin-bottom: 12px; }
+  .auftrag ol { margin: 4px 0 0; padding-left: 20px; }
+  /* Reglerleiste bleibt beim Scrollen oben, deshalb kompakt: zwei Regler je Zeile */
+  .tw-bedienung { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; background: var(--flaeche);
+                  border-radius: 8px; padding: 6px 10px 8px; position: sticky; top: 0; z-index: 1;
+                  font-size: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+  .tw-bedienung label { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .tw-bedienung input[type=range] { grid-column: 1 / 3; grid-row: 2; width: 100%; margin: 0;
+                                    accent-color: var(--akzent); height: 26px; }
+  .tw-wert { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tw-bedienung button { grid-column: 1 / 3; font: inherit; font-weight: 600; color: #fff;
+                         background: var(--akzent); border: 0; border-radius: 6px; padding: 7px; margin-top: 4px; }
+  .tw-griff { cursor: grab; touch-action: none; }
+  .tw svg { display: block; width: 100%; height: auto; margin: 8px auto 0; }
+  .tw-ablesen { font-size: 15px; color: var(--akzent); white-space: pre-line; text-align: center; margin-top: 6px; }
+  footer { margin-top: 18px; font-size: 13px; color: #8a8a8a; }
+</style>
+</head>
+<body>
+<main>
+<h1>Kettenkarussell: Schnittgrößen</h1>
+<p>Mast, Ausleger und Strebe. Rechts sitzt immer ein Fahrgast mit 100&nbsp;kg.
+Die Strebenpunkte D und E und der Fahrgast links lassen sich im Bild mit dem Finger ziehen.</p>
+<div class="auftrag">
+  Erst schätzen, dann prüfen:
+  <ol>
+    <li>Links setzt sich ein Fahrgast mit 100&nbsp;kg hin. Was gilt im Mast unterhalb von D?</li>
+    <li>Verschieben Sie D und E. Ändert sich das Moment <i>M<sub>A</sub></i> am Mastfuß?</li>
+    <li>Wo muss E liegen, damit der Ausleger kein Moment hat?</li>
+  </ol>
+</div>
+<div class="tw" data-tragwerk="kar-demo" data-hoch></div>
+<footer>N in kN, Q in kN, M in kNm. Vorzeichen nach Gross et al., Technische Mechanik 1:
+gestrichelte Faser innen, am Mast rechts, am Ausleger unten. Ebenes Modell im Gleichgewicht,
+Eigengewicht vernachlässigt.</footer>
+</main>
+<script>
+(function () {
+  'use strict';
+
+  const ANTRAGEN = -1;
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const FARBE = { linie: '#1a1a1a', akzent: '#1f4e79', N: '#2d6a4f', Q: '#1f4e79', M: '#8a3b12',
+                  gedimmt: '#8a8a8a', last: '#444', koerper: '#e8e8e8', lack: '#a8392c',
+                  lackDunkel: '#6e241c', stahl: '#454a4f', chrom: '#c9ced3', rohr: '#5b6168',
+                  gold: '#d4a72c', creme: '#f5ecd7', boden: '#ececec' };
+  const FLAECHE = { N: 'rgba(45,106,79,0.15)', Q: 'rgba(31,78,121,0.15)', M: 'rgba(138,59,18,0.15)' };
+  const EPS = 1e-9;
+  const TOL = 1e-6;
+  const null0 = (v) => (Math.abs(v) < EPS ? 0 : v);
+
+  function el(name, attr, eltern) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attr) e.setAttribute(k, attr[k]);
+    if (eltern) eltern.appendChild(e);
+    return e;
+  }
+  function text(eltern, x, y, inhalt, attr) {
+    const t = el('text', Object.assign({ x, y, 'font-size': 24, fill: FARBE.linie,
+      'font-family': 'Source Sans Pro, Helvetica, sans-serif' }, attr || {}), eltern);
+    t.textContent = inhalt;
+    return t;
+  }
+  function bez(eltern, x, y, haupt, index, rest, attr) {
+    const t = text(eltern, x, y, '', attr);
+    el('tspan', { 'font-style': 'italic' }, t).textContent = haupt;
+    if (index) el('tspan', { 'font-size': '0.7em', dy: 6 }, t).textContent = index;
+    if (rest) el('tspan', { dy: index ? -6 : 0 }, t).textContent = rest;
+    return t;
+  }
+  function svg(container, b, h) {
+    container.innerHTML = '';
+    return el('svg', { viewBox: `0 0 ${b} ${h}`, role: 'img' }, container);
+  }
+  function zahl(v) {
+    const r = Math.round(v * 100) / 100;
+    return (Object.is(r, -0) ? 0 : r).toLocaleString('de-DE', { maximumFractionDigits: 2 })
+      .replace('-', '−');
+  }
+  function pfeil(g, x1, y1, x2, y2, farbe, breite) {
+    farbe = farbe || FARBE.last; breite = breite || 3;
+    el('line', { x1, y1, x2, y2, stroke: farbe, 'stroke-width': breite }, g);
+    const w = Math.atan2(y2 - y1, x2 - x1), s = 12, o = 0.45;
+    el('polygon', { points: `${x2},${y2} ${x2 - s * Math.cos(w - o)},${y2 - s * Math.sin(w - o)} ` +
+      `${x2 - s * Math.cos(w + o)},${y2 - s * Math.sin(w + o)}`, fill: farbe }, g);
+  }
+  function drehpfeil(g, cx, cy, r, gegen, farbe) {
+    const a0 = gegen ? 0.6 : -0.6, a1 = gegen ? -3.4 : 3.4;
+    const p = (a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    el('path', { d: `M ${x0} ${y0} A ${r} ${r} 0 1 ${gegen ? 0 : 1} ${x1} ${y1}`, fill: 'none',
+      stroke: farbe, 'stroke-width': 3 }, g);
+    const t = gegen ? a1 - Math.PI / 2 : a1 + Math.PI / 2;
+    const s = 12;
+    el('polygon', { points: `${x1 + s * Math.cos(t)},${y1 + s * Math.sin(t)} ` +
+      `${x1 + 6 * Math.cos(t + Math.PI / 2)},${y1 + 6 * Math.sin(t + Math.PI / 2)} ` +
+      `${x1 + 6 * Math.cos(t - Math.PI / 2)},${y1 + 6 * Math.sin(t - Math.PI / 2)}`,
+      fill: farbe }, g);
+  }
+  function gelenk(g, x, y, r) {
+    el('circle', { cx: x, cy: y, r: r || 8, fill: 'white', stroke: FARBE.linie, 'stroke-width': 3 }, g);
+  }
+  function einspannung(g, x, y, b) {
+    b = b || 40;
+    el('line', { x1: x - b, y1: y, x2: x + b, y2: y, stroke: FARBE.linie, 'stroke-width': 3 }, g);
+    for (let i = -b; i < b; i += 10)
+      el('line', { x1: x + i, y1: y + 12, x2: x + i + 10, y2: y, stroke: FARBE.linie,
+        'stroke-width': 1.5 }, g);
+  }
+  function masskette(g, xs, px, y, unten, einheit) {
+    el('line', { x1: px(xs[0]), y1: y, x2: px(xs[xs.length - 1]), y2: y, stroke: FARBE.gedimmt,
+      'stroke-width': 1.5 }, g);
+    for (const x of xs) el('line', { x1: px(x), y1: y - 7, x2: px(x), y2: y + 7,
+      stroke: FARBE.gedimmt, 'stroke-width': 1.5 }, g);
+    for (let i = 0; i + 1 < xs.length; i++)
+      text(g, (px(xs[i]) + px(xs[i + 1])) / 2, unten ? y + 26 : y - 9, `${zahl(xs[i + 1] - xs[i])} ${einheit || 'm'}`,
+        { 'text-anchor': 'middle', fill: FARBE.gedimmt, 'font-size': 22 });
+  }
+  function masskettev(g, ys, py, x, einheit) {
+    el('line', { x1: x, y1: py(ys[0]), x2: x, y2: py(ys[ys.length - 1]), stroke: FARBE.gedimmt,
+      'stroke-width': 1.5 }, g);
+    for (const y of ys) el('line', { x1: x - 7, y1: py(y), x2: x + 7, y2: py(y),
+      stroke: FARBE.gedimmt, 'stroke-width': 1.5 }, g);
+    for (let i = 0; i + 1 < ys.length; i++)
+      text(g, x - 12, (py(ys[i]) + py(ys[i + 1])) / 2 + 8, `${zahl(ys[i + 1] - ys[i])} ${einheit || 'm'}`,
+        { 'text-anchor': 'end', fill: FARBE.gedimmt, 'font-size': 22 });
+  }
+  function achsen(g, x, y, rx, rz, l) {
+    l = l || 46;
+    const f = FARBE.gedimmt, k = { 'font-style': 'italic', fill: f, 'font-size': 22 };
+    pfeil(g, x, y, x + l * rx[0], y + l * rx[1], f, 2);
+    pfeil(g, x, y, x + l * rz[0], y + l * rz[1], f, 2);
+    text(g, x + (l + 14) * rx[0] - 5, y + (l + 14) * rx[1] + 7, 'x', k);
+    text(g, x + (l + 14) * rz[0] - 5, y + (l + 14) * rz[1] + 7, 'z', k);
+  }
+
+  const KAR = { F: 1, L: 6, a: 3, c: 4, h: 3, Hk: 0, zwei: false };
+  const mit = (basis, mehr) => Object.assign({}, basis, mehr || {});
+
+  function karussell(p) {
+    const l = Math.hypot(p.a, p.c), ex = p.a / l, ey = p.c / l, H = p.h + p.c;
+    const seiten = p.zwei ? [1, -1] : [1];
+    const tanw = p.F ? p.Hk / p.F : 0;
+    const seite = {};
+    for (const sg of seiten) {
+      const F = sg > 0 ? p.F : (p.F2 === undefined ? p.F : p.F2), Hk = sg > 0 ? p.Hk : F * tanw;
+      const S = -F * p.L / (p.a * ey), GH = S * ex - Hk, GV = F + S * ey;
+      const aus = { laenge: p.L, knicke: [0, p.a, p.L],
+        N: (s) => null0(s < p.a ? -GH : Hk),
+        Q: (s) => null0(s < p.a ? GV : F),
+        M: (s) => null0(s <= p.a ? GV * s : -F * (p.L - s)) };
+      const strebe = { laenge: l, knicke: [0, l], N: () => S, Q: () => 0, M: () => 0 };
+      seite[sg] = { F, Hk, S, GH, GV, aus, strebe };
+    }
+    const FG = [0, 0], FD = [0, 0];
+    for (const sg of seiten) {
+      const q = seite[sg];
+      FG[0] -= sg * q.GH; FG[1] -= q.GV; FD[0] += sg * q.S * ex; FD[1] += q.S * ey;
+    }
+    const AH = null0(-FG[0] - FD[0]), AV = -FG[1] - FD[1], MA = null0(H * FG[0] + p.h * FD[0]);
+    const mast = { laenge: H, knicke: [0, p.h, H],
+      N: (t) => null0(t < p.h ? FG[1] + FD[1] : FG[1]),
+      Q: (t) => null0(t < p.h ? FG[0] + FD[0] : FG[0]),
+      M: (t) => null0(t <= p.h ? -(H - t) * FG[0] - (p.h - t) * FD[0] : -(H - t) * FG[0]) };
+    const re = seite[1];
+    const r = { p, S: re.S, GH: re.GH, GV: re.GV, FG, AH, AV, MA, H, l, ex, ey, seiten, seite,
+      aus: re.aus, mast, strebe: re.strebe };
+    r.staebe = [{ name: 'mast', teil: mast, P0: [0, 0], P1: [0, H], n: [1, 0] }];
+    for (const sg of seiten) {
+      r.staebe.push({ name: 'ausleger', teil: seite[sg].aus, P0: [0, H], P1: [sg * p.L, H], n: [0, -1] });
+      r.staebe.push({ name: 'strebe', teil: seite[sg].strebe, P0: [0, p.h], P1: [sg * p.a, H], n: [sg * ey, -ex] });
+    }
+    return r;
+  }
+
+  function abb(ox, oy, m) { return { X: (x) => ox + m * x, Y: (y) => oy - m * y, m }; }
+
+  function groesstwert(r, art) {
+    let max = 0;
+    for (const st of r.staebe) {
+      const t = st.teil;
+      for (let i = 0; i <= 200; i++) max = Math.max(max, Math.abs(t[art](t.laenge * i / 200)));
+    }
+    return max;
+  }
+  function groesstwertKnicke(r, art) {
+    let max = 0;
+    for (const st of r.staebe) {
+      const t = st.teil;
+      for (const s of t.knicke) max = Math.max(max, Math.abs(t[art](s + EPS)), Math.abs(t[art](s - EPS)));
+    }
+    return max;
+  }
+
+  function zeichneStruktur(g, r, T, o) {
+    o = o || {};
+    const p = r.p, X = T.X, Y = T.Y, d = o.dicke || 7, yG = Y(r.H);
+    einspannung(g, X(0), Y(0) + d / 2, d > 5 ? 40 : 26);
+    for (const sg of r.seiten) {
+      const a = { x1: X(0), y1: Y(p.h), x2: X(sg * p.a), y2: yG };
+      if (o.strebe === 'blass')
+        el('line', Object.assign(a, { stroke: FARBE.gedimmt, 'stroke-width': 2, 'stroke-dasharray': '6 5' }), g);
+      else
+        el('line', Object.assign(a, { stroke: FARBE.linie, 'stroke-width': d * 0.45 }), g);
+    }
+    el('line', { x1: X(0), y1: Y(0), x2: X(0), y2: yG, stroke: FARBE.linie, 'stroke-width': d }, g);
+    for (const sg of r.seiten)
+      el('line', { x1: X(0), y1: yG, x2: X(sg * p.L), y2: yG, stroke: FARBE.linie, 'stroke-width': d }, g);
+    const rg = d > 5 ? 8 : 6;
+    gelenk(g, X(0), Y(p.h), rg - 2);
+    for (const sg of r.seiten) gelenk(g, X(sg * p.a), yG, rg - 2);
+    gelenk(g, X(0), yG, rg);
+    for (const sg of r.seiten) {
+      const xK = X(sg * p.L), anker = sg > 0 ? 'end' : 'start', q = r.seite[sg];
+      const lt = typeof o.lastText === 'function' ? o.lastText(sg, q) : o.lastText;
+      if (Math.abs(q.F) < EPS) continue;
+      if (o.last === 'oben') {
+        pfeil(g, xK, yG - 92, xK, yG - 8, FARBE.akzent, 4);
+        if (lt) text(g, xK - sg * 12, yG - 60, lt, { 'text-anchor': anker, fill: FARBE.akzent });
+      } else if (o.last === 'unten') {
+        const n = Math.hypot(q.Hk, q.F), ux = sg * q.Hk / n, uy = q.F / n;
+        const len = (d > 5 ? 70 : 46) * (o.lastBezug ? n / o.lastBezug : 1);
+        pfeil(g, xK + 6 * ux, yG + 6 * uy, xK + len * ux, yG + len * uy, FARBE.akzent, d > 5 ? 4 : 3);
+        if (lt) text(g, xK + len * ux + sg * 10, yG + len * uy - 4, lt,
+          { fill: FARBE.akzent, 'font-size': 22, 'text-anchor': sg > 0 ? 'start' : 'end' });
+      }
+    }
+  }
+
+  function zeichneSystem(g, r, T, o) {
+    o = o || {};
+    const p = r.p, X = T.X, Y = T.Y, zwei = r.seiten.length > 1;
+    const fs = { stroke: FARBE.linie, 'stroke-width': 1.5, 'stroke-dasharray': '8 6' };
+    el('line', Object.assign({ x1: X(0) + 11, y1: Y(0) - 4, x2: X(0) + 11, y2: Y(r.H) + 16 }, fs), g);
+    el('line', Object.assign({ x1: X(0) + 16, y1: Y(r.H) + 11, x2: X(p.L), y2: Y(r.H) + 11 }, fs), g);
+    if (zwei) el('line', Object.assign({ x1: X(0) - 11, y1: Y(r.H) + 11, x2: X(-p.L), y2: Y(r.H) + 11 }, fs), g);
+    zeichneStruktur(g, r, T, { dicke: 7, last: o.last || 'oben', lastText: o.lastText });
+    const k = { 'font-style': 'italic', 'text-anchor': 'end' };
+    text(g, X(0) - 26, Y(0) - 6, 'A', k);
+    if (zwei) {
+      text(g, X(0) + 22, Y(p.h) + 30, 'D', { 'font-style': 'italic' });
+      text(g, X(0) - 18, Y(r.H) - 12, 'G', k);
+      return;
+    }
+    masskette(g, [0, p.a, p.L], X, Y(r.H) - 118, false);
+    masskettev(g, [0, p.h, r.H], Y, X(0) - 90);
+    achsen(g, X(0) + 60, Y(0) - 22, [0, -1], [1, 0]);
+    if (o.last === 'unten') achsen(g, X(p.L) + 24, Y(r.H) - 84, [1, 0], [0, 1], 40);
+    else achsen(g, X(p.L) + 34, Y(r.H) + 34, [1, 0], [0, 1], 40);
+    text(g, X(0) - 20, Y(p.h) + 8, 'D', k);
+    text(g, X(0) - 18, Y(r.H) - 12, 'G', k);
+    text(g, X(p.a) + 26, Y(r.H) + 40, 'E', { 'font-style': 'italic' });
+    text(g, X(p.L) - 8, Y(r.H) + 40, 'K', k);
+    if (o.strebenText) text(g, X(p.a / 2) + 24, Y(p.h + p.c / 2) + 14, o.strebenText,
+      { fill: FARBE.akzent, 'font-size': 22 });
+  }
+
+  function verlaufStab(g, T, st, art, sk, o) {
+    o = o || {};
+    const t = st.teil, f = (s) => t[art](s), len = t.laenge, k = t.knicke, farbe = FARBE[art];
+    const ux = (st.P1[0] - st.P0[0]) / len, uy = (st.P1[1] - st.P0[1]) / len;
+    const ns = [st.n[0], -st.n[1]];
+    const basis = (s) => [T.X(st.P0[0] + ux * s), T.Y(st.P0[1] + uy * s)];
+    const pkt = [];
+    for (let i = 0; i + 1 < k.length; i++) {
+      const a = k[i], b = k[i + 1];
+      for (let j = 0; j <= 24; j++) {
+        const s = a + (b - a) * j / 24;
+        const v = j === 0 ? f(s + EPS) : j === 24 ? f(s - EPS) : f(s);
+        const [bx, by] = basis(s), d = ANTRAGEN * v * sk;
+        pkt.push({ s, v, x: bx + d * ns[0], y: by + d * ns[1] });
+      }
+    }
+    const [x0, y0] = basis(0), [x1, y1] = basis(len);
+    el('path', { d: `M ${x0} ${y0} ` + pkt.map((q) => `L ${q.x} ${q.y}`).join(' ') + ` L ${x1} ${y1} Z`,
+      fill: FLAECHE[art], stroke: 'none' }, g);
+    el('polyline', { points: pkt.map((q) => `${q.x},${q.y}`).join(' '), fill: 'none', stroke: farbe,
+      'stroke-width': 3 }, g);
+    if (o.werte === false) return;
+
+    const gesetzt = [];
+    function marke(s, v) {
+      if (Math.abs(v) < TOL) return;
+      if (gesetzt.some((q) => Math.abs(q.s - s) < TOL && Math.abs(q.v - v) < TOL)) return;
+      gesetzt.push({ s, v });
+      const [bx, by] = basis(s), sg = Math.sign(ANTRAGEN * v);
+      const dx = sg * ns[0], dy = sg * ns[1], d = Math.abs(v) * sk + 10;
+      let x = bx + dx * d, y = by + dy * d, anker = 'middle';
+      if (Math.abs(dx) > Math.abs(dy)) { anker = dx > 0 ? 'start' : 'end'; y += 8; }
+      else y += dy > 0 ? 20 : -2;
+      text(g, x, y, zahl(v), { 'text-anchor': anker, 'font-size': 22, fill: farbe, 'font-weight': 600 });
+    }
+    for (let i = 0; i + 1 < k.length; i++) {
+      const a = k[i], b = k[i + 1], va = f(a + EPS), vb = f(b - EPS);
+      if (b - a < TOL) continue;
+      const konst = Math.abs(va - vb) < TOL;
+      if (konst && Math.abs(va) < TOL && o.null) {
+        const [bx, by] = basis((a + b) / 2);
+        text(g, bx - 14 * ns[0], by + 8 - 14 * ns[1], '0', { 'text-anchor': ns[0] > 0 ? 'end' : 'middle',
+          'font-size': 22, fill: farbe, 'font-weight': 600 });
+      }
+      if (konst) { marke((a + b) / 2, va); continue; }
+      const vorher = i > 0 ? { va: f(k[i - 1] + EPS), vb: f(a - EPS) } : null;
+      const vorherKonst = vorher && Math.abs(vorher.va - vorher.vb) < TOL && Math.abs(vorher.vb - va) < TOL;
+      if (!vorherKonst) marke(a, va);
+      marke(b, vb);
+    }
+    if (o.zeichen === false) return;
+    const bereiche = [];
+    for (const q of pkt) {
+      const sg = Math.abs(q.v) < TOL ? 0 : Math.sign(q.v);
+      const b = bereiche[bereiche.length - 1];
+      if (sg === 0) { if (b) b.zu = true; continue; }
+      if (b && !b.zu && b.sg === sg) { b.pkt.push(q); b.max = Math.max(b.max, Math.abs(q.v)); }
+      else bereiche.push({ sg, pkt: [q], max: Math.abs(q.v), zu: false });
+    }
+    for (const b of bereiche) {
+      const sa = b.pkt[0].s, se = b.pkt[b.pkt.length - 1].s;
+      if (b.max * sk < 30 || (se - sa) * T.m < 40) continue;
+      const mitte = (sa + se) / 2;
+      const q = b.pkt.filter((u) => Math.abs(u.v) >= 0.7 * b.max)
+        .sort((u, w) => Math.abs(u.s - mitte) - Math.abs(w.s - mitte))[0];
+      const [bx, by] = basis(q.s), d = ANTRAGEN * q.v * sk * 0.5;
+      text(g, bx + d * ns[0], by + d * ns[1] + 8, b.sg > 0 ? '⊕' : '⊖',
+        { 'text-anchor': 'middle', 'font-size': 24, fill: farbe });
+    }
+  }
+
+  function zeichnePanel(g, r, art, ox, oy, m, sk, o) {
+    o = o || {};
+    const T = abb(ox, oy, m);
+    if (o.verlauf !== false)
+      for (const st of r.staebe)
+        if (art === 'N' || st.name !== 'strebe')
+          verlaufStab(g, T, st, art, sk, { null: art === 'Q' && st.name === 'mast', werte: o.werte });
+    zeichneStruktur(g, r, T, { dicke: 4, strebe: art === 'N' ? 'voll' : 'blass', last: 'unten', lastBezug: o.lastBezug });
+    bez(g, o.titelX ? o.titelX(ox) : ox - 100, T.Y(r.H) - 96, art, '', art === 'M' ? ' in kNm' : ' in kN',
+      { fill: FARBE[art], 'font-size': 26 });
+    if (o.griffe) o.griffe(g, T);
+  }
+
+  function zeichneVerlaeufe(g, r, skala, m, oy, o) {
+    o = o || {};
+    ['N', 'Q', 'M'].forEach((art, i) => {
+      const sk = skala ? skala[art] : 58 / Math.max(groesstwert(r, art), EPS);
+      if (o.hoch) zeichnePanel(g, r, art, o.hoch.ox, oy + o.hoch.dy * i, m, sk, o);
+      else zeichnePanel(g, r, art, (o.mitte ? 183 : 112) + 366 * i, oy, m, sk, o);
+    });
+  }
+
+  const arten = {};
+
+  arten['kar-bild'] = function (c) {
+    const m = 36, s = svg(c, 600, 450), X = (x) => 300 + x * m, Y = (y) => 392 - y * m;
+    const P = (pts) => pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ');
+    const kante = { stroke: FARBE.linie, 'stroke-width': 1.5, 'stroke-linejoin': 'round' };
+    const kasten = (x0, x1, y0, y1, attr) => el('rect', Object.assign({ x: X(x0), y: Y(y1),
+      width: X(x1) - X(x0), height: Y(y0) - Y(y1) }, attr), s);
+    const linie = (x0, y0, x1, y1, attr) => el('line', Object.assign({ x1: X(x0), y1: Y(y0),
+      x2: X(x1), y2: Y(y1), 'stroke-linecap': 'round' }, attr), s);
+    const birne = (x, y, r) => el('circle', { cx: X(x), cy: Y(y), r: r || 3.2, fill: '#ffd54a',
+      stroke: '#b8901c', 'stroke-width': 1 }, s);
+    const rohr = (x0, y0, x1, y1, b) => {
+      linie(x0, y0, x1, y1, { stroke: FARBE.rohr, 'stroke-width': b });
+      linie(x0, y0, x1, y1, { stroke: '#a3aab1', 'stroke-width': b * 0.28, transform: `translate(0 ${-b * 0.22})` });
+    };
+    const bolzen = (x, y, r) => el('circle', { cx: X(x), cy: Y(y), r, fill: FARBE.chrom,
+      stroke: FARBE.linie, 'stroke-width': 1.5 }, s);
+
+    for (const [x, y, r] of [[28, 72, 5], [236, 262, 4], [22, 300, 5], [128, 26, 4], [472, 24, 5],
+      [568, 64, 5], [586, 186, 4], [578, 300, 5], [150, 200, 4], [520, 120, 3]])
+      for (let i = 0; i < 3; i++) {
+        const w = i * Math.PI / 3;
+        el('line', { x1: x - r * Math.cos(w), y1: y - r * Math.sin(w), x2: x + r * Math.cos(w),
+          y2: y + r * Math.sin(w), stroke: '#a9bccf', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, s);
+      }
+    el('rect', { x: 0, y: Y(-0.5), width: 600, height: 450 - Y(-0.5), fill: FARBE.boden }, s);
+    el('line', { x1: 0, y1: Y(-0.5), x2: 600, y2: Y(-0.5), stroke: FARBE.linie, 'stroke-width': 2 }, s);
+    kasten(-2.6, 2.6, -0.5, 0, Object.assign({ fill: FARBE.lackDunkel }, kante));
+    kasten(-2.6, 2.6, -0.09, 0, { fill: FARBE.gold });
+    for (let x = -2.3; x <= 2.31; x += 0.46) birne(x, -0.29, 2.6);
+    el('polygon', Object.assign({ points: P([[-0.28, 0], [0.28, 0], [0.17, 9.5], [-0.17, 9.5]]),
+      fill: FARBE.lack }, kante), s);
+    for (const y of [1.4, 5.0, 8.3]) kasten(-0.27 + y * 0.011, 0.27 - y * 0.011, y, y + 0.16, { fill: FARBE.gold });
+    kasten(-0.55, 0.55, 0, 0.14, Object.assign({ fill: FARBE.stahl }, kante));
+    const spitze = [0, 9.7], rand = 7.65, halb = 6.5, n = 10;
+    for (let i = 0; i < n; i++) {
+      const x0 = -halb + 2 * halb * i / n, x1 = -halb + 2 * halb * (i + 1) / n;
+      el('polygon', { points: P([spitze, [x0, rand], [x1, rand]]), fill: i % 2 ? FARBE.creme : FARBE.lack,
+        stroke: FARBE.lackDunkel, 'stroke-width': 1 }, s);
+    }
+    const nb = 20, wb = 2 * halb / nb;
+    for (let i = 0; i < nb; i++) {
+      const x0 = X(-halb + i * wb), x1 = X(-halb + (i + 1) * wb), r = (x1 - x0) / 2;
+      el('path', { d: `M ${x0} ${Y(rand)} A ${r} ${r} 0 0 0 ${x1} ${Y(rand)} Z`,
+        fill: i % 2 ? FARBE.lack : FARBE.creme, stroke: FARBE.lackDunkel, 'stroke-width': 1 }, s);
+    }
+    for (let i = 0; i <= nb; i++) birne(-halb + i * wb, rand);
+    el('circle', { cx: X(0), cy: Y(9.75), r: 5, fill: FARBE.gold, stroke: '#8a6d1d', 'stroke-width': 1 }, s);
+    const stern = [];
+    for (let i = 0; i < 10; i++) {
+      const w = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 15;
+      stern.push(`${X(0) + r * Math.cos(w)},${Y(10.25) + r * Math.sin(w)}`);
+    }
+    el('polygon', { points: stern.join(' '), fill: '#ffd54a', stroke: '#b8901c', 'stroke-width': 1.2 }, s);
+    kasten(-0.5, 0.5, 6.78, 7.25, Object.assign({ fill: FARBE.stahl }, kante));
+    kasten(-0.5, 0.5, 7.17, 7.25, { fill: FARBE.gold });
+    kasten(-0.42, 0.42, 2.82, 3.18, Object.assign({ fill: FARBE.stahl }, kante));
+    for (const sg of [1, -1]) {
+      rohr(sg * 0.3, 3, sg * 3, 7, 6);
+      rohr(sg * 0.5, 7, sg * 6.08, 7, 8);
+      el('circle', { cx: X(sg * 6.08), cy: Y(7), r: 4.5, fill: FARBE.gold, stroke: '#8a6d1d', 'stroke-width': 1 }, s);
+      bolzen(sg * 0.3, 3, 4); bolzen(sg * 3, 7, 4.5); bolzen(sg * 0.32, 7, 5.5);
+    }
+    const k = 1.8, ys = 1.2;
+    function sitz(x0, besetzt) {
+      const Q = (lx, ly) => [X(x0 + k * lx), Y(ys + k * ly)];
+      const ring = Q(0, 0.85);
+      for (let y = 6.93, i = 0; Y(y) < ring[1] - 4; y -= 0.13, i++)
+        el('ellipse', { cx: X(x0), cy: Y(y), rx: i % 2 ? 1.6 : 3.2, ry: 3.6, fill: 'none',
+          stroke: FARBE.stahl, 'stroke-width': 1.8 }, s);
+      const kette = (a, b) => el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: FARBE.stahl,
+        'stroke-width': 1.6, 'stroke-dasharray': '3 2' }, s);
+      kette(ring, Q(-0.31, 0.55)); kette(ring, Q(0.36, 0));
+      el('circle', { cx: ring[0], cy: ring[1], r: 3, fill: 'none', stroke: FARBE.stahl, 'stroke-width': 2 }, s);
+      const poly = (pts, attr) => el('polygon', Object.assign({ points: pts.map((q) => Q(...q).join(',')).join(' ') }, attr), s);
+      const strich = (pts, farbe, b) => el('polyline', { points: pts.map((q) => Q(...q).join(',')).join(' '),
+        fill: 'none', stroke: farbe, 'stroke-width': b, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, s);
+      if (besetzt) {
+        strich([[-0.18, 0.1], [0.3, 0.12], [0.38, -0.42]], '#33343a', 8);
+        strich([[0.38, -0.44], [0.5, -0.45]], FARBE.linie, 6);
+      }
+      poly([[-0.36, 0], [-0.26, 0], [-0.26, 0.55], [-0.36, 0.55]], Object.assign({ fill: FARBE.gold }, kante));
+      poly([[-0.36, -0.1], [0.4, -0.1], [0.4, 0], [-0.36, 0]], Object.assign({ fill: FARBE.lack }, kante));
+      strich([[0.36, -0.05], [0.36, -0.5], [0.52, -0.5]], FARBE.stahl, 2.5);
+      if (!besetzt) return;
+      strich([[-0.17, 0.12], [-0.19, 0.6]], FARBE.akzent, 12);
+      strich([[-0.19, 0.58], [0.0, 0.42], [0.17, 0.46]], FARBE.akzent, 6);
+      el('circle', { cx: Q(0.17, 0.46)[0], cy: Q(0.17, 0.46)[1], r: 3.2, fill: '#f1c27d' }, s);
+      strich([[-0.27, 0.67], [-0.07, 0.66]], FARBE.creme, 5);
+      strich([[-0.26, 0.66], [-0.34, 0.5]], FARBE.creme, 4);
+      const kopf = Q(-0.17, 0.83);
+      el('circle', { cx: kopf[0], cy: kopf[1], r: 0.13 * k * m, fill: '#f1c27d', stroke: '#8a6a3a', 'stroke-width': 1 }, s);
+      const rk = 0.135 * k * m;
+      el('path', { d: `M ${kopf[0] - rk} ${kopf[1] - 1} A ${rk} ${rk} 0 0 1 ${kopf[0] + rk} ${kopf[1] - 1} Z`,
+        fill: FARBE.lack }, s);
+      el('circle', { cx: kopf[0], cy: kopf[1] - rk - 2, r: 3.2, fill: FARBE.creme }, s);
+    }
+    sitz(-6, false);
+    sitz(6, true);
+    const kb = { 'font-style': 'italic', 'font-size': 24 };
+    text(s, X(-0.62), Y(0.35), 'A', Object.assign({ 'text-anchor': 'end' }, kb));
+    text(s, X(-0.55), Y(2.55), 'D', Object.assign({ 'text-anchor': 'end' }, kb));
+    text(s, X(0.68), Y(5.95), 'G', Object.assign({ 'text-anchor': 'middle' }, kb));
+    text(s, X(3.3), Y(6.45), 'E', kb);
+    text(s, X(6.3), Y(6.55), 'K', kb);
+    text(s, X(5.1), Y(2.15), 'Fahrgast mit Sitz', { 'text-anchor': 'end', 'font-size': 19 });
+    text(s, X(5.1), Y(2.15) + 23, '100 kg', { 'text-anchor': 'end', 'font-size': 19 });
+    text(s, X(-3.9), Y(1.0), 'leer', { 'text-anchor': 'middle', 'font-size': 20, fill: FARBE.gedimmt });
+    el('circle', { cx: X(0.32), cy: Y(7), r: 21, fill: 'none', stroke: FARBE.akzent, 'stroke-width': 3,
+      'stroke-dasharray': '6 4' }, s);
+    text(s, X(1.2), Y(6.0), '?', { fill: FARBE.akzent, 'font-size': 34, 'font-weight': 700 });
+  };
+
+  arten['kar-system'] = function (c) {
+    if (c.dataset.zwei !== undefined) {
+      const r = karussell(mit(KAR, { zwei: true })), s = svg(c, 640, 500);
+      zeichneSystem(s, r, abb(320, 470, 40), { lastText: `${zahl(r.p.F)} kN` });
+      return;
+    }
+    const r = karussell(KAR), s = svg(c, 640, 500);
+    zeichneSystem(s, r, abb(190, 470, 46), { lastText: `F = ${zahl(r.p.F)} kN` });
+  };
+
+  arten['kar-frei'] = function (c) {
+    const s = svg(c, 640, 530);
+    const A = [200, 450], D = [200, 330], G = [200, 170], Ga = [330, 120], Ea = [450, 120], Ka = [570, 120];
+    const fs = { 'font-size': 24 }, ak = Object.assign({ fill: FARBE.akzent }, fs);
+    el('rect', { x: A[0] - 8, y: G[1], width: 16, height: A[1] - G[1], fill: FARBE.koerper,
+      stroke: FARBE.linie, 'stroke-width': 2.5 }, s);
+    el('rect', { x: Ga[0], y: Ga[1] - 8, width: Ka[0] - Ga[0], height: 16, fill: FARBE.koerper,
+      stroke: FARBE.linie, 'stroke-width': 2.5 }, s);
+    for (const [x, y] of [G, D, Ga, Ea]) gelenk(s, x, y, 5);
+    pfeil(s, Ga[0] - 66, Ga[1], Ga[0] - 8, Ga[1], FARBE.akzent, 3.5); bez(s, Ga[0] - 66, Ga[1] - 14, 'G', 'H', '', ak);
+    pfeil(s, Ga[0], Ga[1] + 70, Ga[0], Ga[1] + 10, FARBE.akzent, 3.5); bez(s, Ga[0] + 10, Ga[1] + 64, 'G', 'V', '', ak);
+    pfeil(s, Ea[0], Ea[1] + 6, Ea[0] - 0.6 * 84, Ea[1] + 6 + 0.8 * 84, FARBE.akzent, 3.5);
+    bez(s, Ea[0] - 0.6 * 84 + 14, Ea[1] + 0.8 * 84 + 22, 'S', '', '', ak);
+    pfeil(s, Ka[0], Ka[1] - 80, Ka[0], Ka[1] - 10); bez(s, Ka[0] + 10, Ka[1] - 50, 'F', '', '', fs);
+    pfeil(s, G[0] + 66, G[1], G[0] + 8, G[1], FARBE.akzent, 3.5); bez(s, G[0] + 26, G[1] + 30, 'G', 'H', '', ak);
+    pfeil(s, G[0], G[1] - 72, G[0], G[1] - 8, FARBE.akzent, 3.5);
+    bez(s, G[0] - 12, G[1] - 44, 'G', 'V', '', Object.assign({ 'text-anchor': 'end' }, ak));
+    pfeil(s, D[0] + 8, D[1] - 4, D[0] + 8 + 0.6 * 84, D[1] - 4 - 0.8 * 84, FARBE.akzent, 3.5);
+    bez(s, D[0] + 8 + 0.6 * 84 + 8, D[1] - 0.8 * 84 + 4, 'S', '', '', ak);
+    pfeil(s, A[0] - 100, A[1], A[0] - 34, A[1]); bez(s, A[0] - 104, A[1] - 14, 'A', 'H', '', fs);
+    pfeil(s, A[0], A[1] + 66, A[0], A[1] + 6); bez(s, A[0] + 10, A[1] + 62, 'A', 'V', '', fs);
+    drehpfeil(s, A[0], A[1], 26, true, FARBE.last);
+    bez(s, A[0] + 34, A[1] - 18, 'M', 'A', '', fs);
+    const grau = { fill: FARBE.gedimmt, 'font-size': 22 };
+    text(s, A[0] - 20, (D[1] + A[1]) / 2, 'Mast', Object.assign({ 'text-anchor': 'end' }, grau));
+    text(s, (Ga[0] + Ea[0]) / 2 + 30, Ga[1] - 22, 'Ausleger', Object.assign({ 'text-anchor': 'middle' }, grau));
+    text(s, 330, 36, 'actio = reactio', { fill: FARBE.akzent, 'font-size': 22 });
+  };
+
+  arten['kar-verlauf'] = function (c) {
+    const s = svg(c, 1100, 410);
+    zeichneVerlaeufe(s, karussell(KAR), null, 33.6, 382);
+  };
+
+  const DEMO = { h: [1, 5, 0.5], a: [2, 6, 0.5], kg: [0, 150, 10], w: [0, 45, 5] };
+  const stufen = ([min, max, schritt]) => {
+    const v = [];
+    for (let x = min; x <= max + 1e-9; x += schritt) v.push(x);
+    return v;
+  };
+  const demoZustand = (h, a, kg, grad) => mit(KAR, { h, c: KAR.h + KAR.c - h, a, zwei: true,
+    F2: KAR.F * kg / 100, Hk: KAR.F * Math.tan(grad * Math.PI / 180) });
+  let demoSkala = null;
+  function demoSkalen() {
+    if (demoSkala) return demoSkala;
+    const max = { N: 0, Q: 0, M: 0 };
+    for (const h of stufen(DEMO.h)) for (const a of stufen(DEMO.a))
+      for (const kg of stufen(DEMO.kg)) for (const w of stufen(DEMO.w)) {
+        const r = karussell(demoZustand(h, a, kg, w));
+        for (const art in max) max[art] = Math.max(max[art], groesstwertKnicke(r, art));
+      }
+    demoSkala = {};
+    for (const art in max) demoSkala[art] = (art === 'N' ? 40 : 52) / max[art];
+    return demoSkala;
+  }
+
+  arten['kar-demo'] = function (c) {
+    const hoch = c.dataset.hoch !== undefined;
+    c.innerHTML = '';
+    const bedien = document.createElement('div');
+    bedien.className = 'tw-bedienung';
+    const regler = (name, titel, [min, max, schritt], wert) =>
+      `<label>${titel} <input type="range" name="${name}" min="${min}" max="${max}" step="${schritt}" ` +
+      `value="${wert}"> <span class="tw-wert" data-fuer="${name}"></span></label>`;
+    bedien.innerHTML =
+      regler('h', 'D über A', DEMO.h, KAR.h) + regler('a', 'E vor G', DEMO.a, KAR.a) +
+      regler('kg', 'Fahrgast links', DEMO.kg, 0) + regler('w', 'Kette schräg', DEMO.w, 0) +
+      '<button type="button" class="tw-zeigen">Verläufe zeigen</button>';
+    c.appendChild(bedien);
+    const bild = document.createElement('div');
+    c.appendChild(bild);
+    const ablesen = document.createElement('div');
+    ablesen.className = 'tw-ablesen';
+    c.appendChild(ablesen);
+    const wert = (name) => Number(bedien.querySelector(`input[name=${name}]`).value);
+    const anzeige = (name, t) => { bedien.querySelector(`.tw-wert[data-fuer=${name}]`).textContent = t; };
+    const knopf = bedien.querySelector('.tw-zeigen');
+    const skala = demoSkalen();
+    let sichtbar = /print-pdf/.test(window.location.search);
+    const druck = /print-pdf/.test(window.location.search);
+
+    let zug = null;
+    const stufe = ([min, max, schritt], v) =>
+      Math.min(max, Math.max(min, min + Math.round((v - min) / schritt) * schritt));
+    const imSvg = (ev) => {
+      const s = bild.querySelector('svg'), ctm = s && s.getScreenCTM();
+      return ctm ? new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse()) : null;
+    };
+    function griffe(g, r, T, basis) {
+      if (druck) return;
+      const ring = (punkt, sg, cx, cy, extra) => {
+        const k = el('circle', { cx, cy, r: hoch ? 24 : 20, class: 'tw-griff',
+          fill: 'rgba(31,78,121,0.10)', stroke: FARBE.akzent, 'stroke-width': 2, 'stroke-dasharray': '5 4' }, g);
+        k.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          zug = Object.assign({ punkt, sg, T, start: imSvg(ev) }, extra || {});
+        });
+        k.addEventListener('touchstart', (ev) => ev.preventDefault(), { passive: false });
+      };
+      ring('D', 1, T.X(0), T.Y(r.p.h));
+      for (const sg of r.seiten) ring('E', sg, T.X(sg * r.p.a), T.Y(r.H));
+      const w = Math.atan2(r.p.Hk, r.p.F), dir = [-Math.sin(w), Math.cos(w)];
+      const len = Math.max(basis * r.seite[-1].F / (KAR.F * Math.cos(w)), 26);
+      ring('P', -1, T.X(-r.p.L) + len * dir[0], T.Y(r.H) + len * dir[1],
+        { dir, proPx: 100 * Math.cos(w) / basis, kg0: wert('kg') });
+    }
+    window.addEventListener('pointermove', (ev) => {
+      if (!zug) return;
+      const q = imSvg(ev);
+      if (!q) return;
+      let name, v;
+      if (zug.punkt === 'P') {
+        const t = (q.x - zug.start.x) * zug.dir[0] + (q.y - zug.start.y) * zug.dir[1];
+        name = 'kg'; v = stufe(DEMO.kg, zug.kg0 + t * zug.proPx);
+      } else {
+        const x = (q.x - zug.T.X(0)) / zug.T.m, y = (zug.T.Y(0) - q.y) / zug.T.m;
+        name = zug.punkt === 'D' ? 'h' : 'a';
+        v = stufe(DEMO[name], zug.punkt === 'D' ? y : zug.sg * x);
+      }
+      const e = bedien.querySelector(`input[name=${name}]`);
+      if (Number(e.value) !== v) { e.value = v; neu(); }
+      ev.preventDefault();
+    });
+    for (const art of ['pointerup', 'pointercancel']) window.addEventListener(art, () => { zug = null; });
+
+    function neu() {
+      const h = wert('h'), a = wert('a'), kg = wert('kg'), grad = wert('w');
+      const r = karussell(demoZustand(h, a, kg, grad));
+      anzeige('h', `${zahl(h)} m`); anzeige('a', `${zahl(a)} m`);
+      anzeige('kg', kg ? `${kg} kg` : 'leer'); anzeige('w', grad ? `${grad}°` : '0°');
+      const lastText = (sg) => (sg > 0 ? '100 kg' : `${kg} kg`);
+      if (hoch) {
+        const s = svg(bild, 440, sichtbar ? 1030 : 400);
+        if (sichtbar) zeichneVerlaeufe(s, r, skala, 28, 330, { hoch: { ox: 220, dy: 345 }, titelX: (ox) => ox - 205,
+          lastBezug: KAR.F, griffe: (g, T) => griffe(g, r, T, 46) });
+        else {
+          const T = abb(220, 300, 23);
+          zeichneStruktur(s, r, T, { dicke: 6, last: 'unten', lastText, lastBezug: KAR.F });
+          griffe(s, r, T, 70);
+          text(s, 220, 352, 'Erst schätzen: Was ändert sich', { 'text-anchor': 'middle', 'font-size': 24, fill: FARBE.gedimmt });
+          text(s, 220, 384, 'im Mast unterhalb der Strebe?', { 'text-anchor': 'middle', 'font-size': 24, fill: FARBE.gedimmt });
+        }
+      } else {
+        const s = svg(bild, 1100, 360);
+        if (sichtbar) zeichneVerlaeufe(s, r, skala, 28, 338, { mitte: true, titelX: (ox) => ox - 170,
+          lastBezug: KAR.F, griffe: (g, T) => griffe(g, r, T, 46) });
+        else {
+          const T = abb(260, 330, 30);
+          zeichneStruktur(s, r, T, { dicke: 6, last: 'unten', lastText, lastBezug: KAR.F });
+          griffe(s, r, T, 70);
+          text(s, 800, 160, 'Erst schätzen:', { 'text-anchor': 'middle', 'font-size': 30, fill: FARBE.gedimmt });
+          text(s, 800, 202, 'Was ändert sich im Mast', { 'text-anchor': 'middle', 'font-size': 30, fill: FARBE.gedimmt });
+          text(s, 800, 244, 'unterhalb der Strebe?', { 'text-anchor': 'middle', 'font-size': 30, fill: FARBE.gedimmt });
+        }
+      }
+      const re = r.seite[1], li = r.seite[-1], trenn = hoch ? '<br>' : ' · ';
+      ablesen.innerHTML = sichtbar
+        ? `Strebe rechts ${zahl(re.S)} kN, links ${zahl(li.S)} kN${trenn}` +
+          `Mastkopf ${zahl(r.FG[0])} kN waagerecht, ${zahl(r.FG[1])} kN nach oben<br>` +
+          `Einspannung ${zahl(r.AH)} kN waagerecht, ${zahl(r.AV)} kN senkrecht${trenn}` +
+          `<i>M</i><sub>A</sub> = ${zahl(r.MA)} kNm, <i>M</i> im Gelenk = 0`
+        : '';
+      knopf.textContent = sichtbar ? 'Verläufe verbergen' : 'Verläufe zeigen';
+    }
+    bedien.querySelectorAll('input').forEach((e) => {
+      e.addEventListener('input', neu);
+      e.addEventListener('keydown', (ev) => ev.stopPropagation());
+    });
+    knopf.addEventListener('click', () => { sichtbar = !sichtbar; neu(); });
+    neu();
+  };
+
+  arten['kar-aufgabe'] = function (c) {
+    const r = karussell(mit(KAR, { Hk: 0.75 })), s = svg(c, 640, 500);
+    zeichneSystem(s, r, abb(170, 470, 46), { last: 'unten', lastText: '1,25 kN' });
+    const xK = 170 + 46 * 6, yK = 470 - 46 * 7, x0 = xK + 26, y0 = yK + 5;
+    el('polyline', { points: `${x0},${y0} ${x0 + 24},${y0} ${x0 + 24},${y0 + 32}`,
+      fill: 'none', stroke: FARBE.gedimmt, 'stroke-width': 1.5 }, s);
+    text(s, x0 + 12, y0 - 6, '3', { 'font-size': 18, fill: FARBE.gedimmt, 'text-anchor': 'middle' });
+    text(s, x0 + 30, y0 + 22, '4', { 'font-size': 18, fill: FARBE.gedimmt });
+  };
+
+  arten['schnittufer'] = function (c) {
+    const s = svg(c, 1100, 260), y = 120;
+    pfeil(s, 40, 40, 110, 40, FARBE.linie, 2); text(s, 116, 47, 'x', { 'font-style': 'italic' });
+    pfeil(s, 40, 40, 40, 110, FARBE.linie, 2); text(s, 32, 134, 'z', { 'font-style': 'italic' });
+    for (const [a, b] of [[150, 450], [650, 950]]) {
+      el('rect', { x: a, y: y - 18, width: b - a, height: 36, fill: FARBE.koerper, stroke: FARBE.linie, 'stroke-width': 2.5 }, s);
+      el('line', { x1: a, y1: y + 12, x2: b, y2: y + 12, stroke: FARBE.linie, 'stroke-width': 1.5, 'stroke-dasharray': '8 6' }, s);
+    }
+    pfeil(s, 450, y, 530, y, FARBE.akzent, 3.5); text(s, 512, y + 30, 'N', { fill: FARBE.akzent, 'font-style': 'italic' });
+    pfeil(s, 466, y - 40, 466, y + 70, FARBE.akzent, 3.5); text(s, 474, y + 84, 'Q', { fill: FARBE.akzent, 'font-style': 'italic' });
+    drehpfeil(s, 450, y, 44, true, FARBE.M); text(s, 404, y - 56, 'M', { fill: FARBE.M, 'font-style': 'italic' });
+    pfeil(s, 650, y, 570, y, FARBE.akzent, 3.5); text(s, 576, y - 12, 'N', { fill: FARBE.akzent, 'font-style': 'italic' });
+    pfeil(s, 634, y + 40, 634, y - 70, FARBE.akzent, 3.5); text(s, 606, y - 74, 'Q', { fill: FARBE.akzent, 'font-style': 'italic' });
+    drehpfeil(s, 650, y, 44, false, FARBE.M); text(s, 690, y - 56, 'M', { fill: FARBE.M, 'font-style': 'italic' });
+    text(s, 300, y + 75, 'positives Schnittufer', { 'text-anchor': 'middle', 'font-size': 22 });
+    text(s, 800, y + 75, 'negatives Schnittufer', { 'text-anchor': 'middle', 'font-size': 22 });
+    text(s, 550, 245, 'gestrichelte Faser = Seite von +z, positives M dehnt sie', { 'text-anchor': 'middle',
+      'font-size': 21, fill: FARBE.gedimmt });
+  };
+
+  arten['titel'] = function (c) {
+    const r = karussell(KAR), s = svg(c, 1100, 240), T = abb(470, 215, 25);
+    const sk = 42 / groesstwert(r, 'M');
+    for (const st of r.staebe)
+      if (st.name !== 'strebe') verlaufStab(s, T, st, 'M', sk, { werte: false });
+    zeichneStruktur(s, r, T, { dicke: 6, last: 'unten' });
+  };
+
+  function zeichneAlle() {
+    const titel = document.getElementById('title-slide');
+    if (titel && !titel.querySelector('.tw')) {
+      const d = document.createElement('div');
+      d.className = 'tw tw-titel';
+      d.dataset.tragwerk = 'titel';
+      titel.appendChild(d);
+    }
+    document.querySelectorAll('.tw[data-tragwerk]').forEach((c) => {
+      const f = arten[c.dataset.tragwerk];
+      if (f) f(c); else c.textContent = 'Unbekannte Zeichnung: ' + c.dataset.tragwerk;
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zeichneAlle);
+  else zeichneAlle();
+})();
+</script>
+</body>
+</html>
