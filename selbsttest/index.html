@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selbsttest · Rahmen mit biegesteifer Ecke</title>
+<style>
+  :root { --akzent: #1f4e79; --flaeche: #eaf0f6; --rand: #c9d6e3; --gut: #2d6a4f; --schlecht: #8a3b12; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px 12px 28px; font-family: "Source Sans Pro", Helvetica, Arial, sans-serif;
+         font-size: 17px; line-height: 1.35; color: #1a1a1a; background: #fff; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 21px; margin: 0 0 6px; color: var(--akzent); }
+  h2 { font-size: 17px; margin: 0 0 6px; color: var(--akzent); }
+  p { margin: 0 0 10px; }
+  svg { display: block; width: 100%; height: auto; margin: 4px auto 8px; }
+  .frage { border: 1.5px solid var(--rand); border-radius: 8px; padding: 8px 10px 10px; margin: 14px 0; }
+  .frage legend { font-weight: 600; color: var(--akzent); padding: 0 4px; }
+  .frage p { margin: 2px 0 6px; }
+  .frage label { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 5px 0;
+                 border: 1.5px solid var(--rand); border-radius: 6px; }
+  .frage label:has(input:checked) { border-color: var(--akzent); background: var(--flaeche); }
+  .frage input { accent-color: var(--akzent); transform: scale(1.25); margin: 0; flex: none; }
+  .frage button { font: inherit; font-weight: 600; color: #fff; background: var(--akzent); border: 0;
+                  border-radius: 6px; padding: 7px 18px; margin-top: 4px; }
+  .frage button:disabled { opacity: 0.4; }
+  .rueck { margin-top: 8px; padding: 7px 10px; border-radius: 6px; font-size: 16px; }
+  .rueck:empty { display: none; }
+  .rueck.richtig { background: #e5f2ea; border-left: 4px solid var(--gut); }
+  .rueck.falsch { background: #fbeee6; border-left: 4px solid var(--schlecht); }
+  #stand { background: var(--flaeche); border-radius: 8px; padding: 6px 10px; margin: 14px 0;
+           font-size: 15px; color: var(--akzent); text-align: center; }
+  details { background: var(--flaeche); border-left: 4px solid var(--akzent); border-radius: 6px;
+            padding: 6px 10px; margin: 14px 0; }
+  details summary { font-weight: 600; color: var(--akzent); }
+  details ul { margin: 6px 0 4px; padding-left: 20px; }
+  footer { margin-top: 18px; font-size: 13px; color: #8a8a8a; }
+  footer a { color: var(--akzent); }
+</style>
+</head>
+<body>
+<main>
+<h1>Selbsttest: Rahmen mit biegesteifer Ecke</h1>
+<p>Das Kettenkarussell aus der Sitzung, diesmal ohne Strebe. Der Ausleger ist in G biegesteif mit
+dem Mast verschweißt. In K hängt ein Fahrgast mit Sitz, <i>F</i>&nbsp;=&nbsp;1&nbsp;kN, das
+Karussell steht still.</p>
+
+<svg viewBox="0 0 360 330" role="img" aria-label="Mast von A nach G, 7 m hoch, unten eingespannt. Ausleger von G nach K, 6 m lang, in G biegesteif angeschlossen. In K wirkt F nach unten.">
+  <g stroke="#1a1a1a" stroke-width="1.5">
+    <line x1="80" y1="300" x2="140" y2="300" stroke-width="2.5"/>
+    <line x1="86" y1="300" x2="76" y2="312"/><line x1="98" y1="300" x2="88" y2="312"/>
+    <line x1="110" y1="300" x2="100" y2="312"/><line x1="122" y1="300" x2="112" y2="312"/>
+    <line x1="134" y1="300" x2="124" y2="312"/>
+  </g>
+  <line x1="110" y1="300" x2="110" y2="48" stroke="#1a1a1a" stroke-width="5"/>
+  <line x1="108" y1="48" x2="326" y2="48" stroke="#1a1a1a" stroke-width="5"/>
+  <polygon points="112,50 130,50 112,68" fill="#1a1a1a"/>
+  <g stroke="#555" stroke-width="1.2" stroke-dasharray="5 4">
+    <line x1="117" y1="294" x2="117" y2="72"/>
+    <line x1="134" y1="55" x2="322" y2="55"/>
+  </g>
+  <line x1="326" y1="58" x2="326" y2="112" stroke="#1f4e79" stroke-width="3.5"/>
+  <polygon points="326,124 319,108 333,108" fill="#1f4e79"/>
+  <text x="318" y="102" text-anchor="end" font-size="16" fill="#1f4e79" font-style="italic">F</text>
+  <text x="318" y="120" text-anchor="end" font-size="14" fill="#1f4e79">1 kN</text>
+  <g font-size="16" font-weight="600" fill="#1a1a1a">
+    <text x="148" y="296">A</text>
+    <text x="100" y="40" text-anchor="end">G</text>
+    <text x="334" y="40">K</text>
+  </g>
+  <g stroke="#8a8a8a" stroke-width="1">
+    <line x1="110" y1="20" x2="326" y2="20"/><line x1="110" y1="14" x2="110" y2="26"/>
+    <line x1="326" y1="14" x2="326" y2="26"/>
+    <line x1="60" y1="48" x2="60" y2="300"/><line x1="54" y1="48" x2="66" y2="48"/>
+    <line x1="54" y1="300" x2="66" y2="300"/>
+  </g>
+  <g font-size="14" fill="#555">
+    <text x="218" y="14" text-anchor="middle">6 m</text>
+    <text x="52" y="178" text-anchor="end">7 m</text>
+  </g>
+</svg>
+
+<p>Erst selbst überlegen, dann prüfen. Nach einer falschen Antwort gibt es einen Hinweis, dann neu
+wählen. Gestrichelte Faser wie in der Sitzung innen: am Mast rechts, am Ausleger unten.</p>
+
+<div id="fragen"></div>
+
+<p id="stand" aria-live="polite"></p>
+
+<details id="loesung">
+  <summary>Lösungsbild und Merksätze</summary>
+  <svg viewBox="0 0 420 270" role="img" aria-label="Momentenverlauf mit und ohne Strebe, auf der Zugseite gezeichnet.">
+    <g fill="#8a3b12" fill-opacity="0.28" stroke="#8a3b12" stroke-width="1.5">
+      <polygon points="70,60 136,42 202,60"/>
+      <polygon points="70,60 70,214 34,214 34,148"/>
+      <polygon points="268,60 268,24 400,60"/>
+      <polygon points="268,60 268,214 232,214 232,60"/>
+    </g>
+    <g stroke="#1a1a1a" stroke-width="4">
+      <line x1="70" y1="214" x2="70" y2="60"/><line x1="70" y1="60" x2="202" y2="60"/>
+      <line x1="268" y1="214" x2="268" y2="60"/><line x1="266" y1="60" x2="400" y2="60"/>
+    </g>
+    <line x1="70" y1="148" x2="136" y2="60" stroke="#8a8a8a" stroke-width="2.5"/>
+    <circle cx="70" cy="60" r="4.5" fill="#fff" stroke="#1a1a1a" stroke-width="2"/>
+    <circle cx="70" cy="148" r="3.5" fill="#fff" stroke="#8a8a8a" stroke-width="1.5"/>
+    <circle cx="136" cy="60" r="3.5" fill="#fff" stroke="#8a8a8a" stroke-width="1.5"/>
+    <polygon points="270,62 284,62 270,76" fill="#1a1a1a"/>
+    <g stroke="#1a1a1a" stroke-width="2.5">
+      <line x1="50" y1="214" x2="90" y2="214"/><line x1="248" y1="214" x2="288" y2="214"/>
+    </g>
+    <g font-size="14" fill="#8a3b12" font-weight="600">
+      <text x="136" y="36" text-anchor="middle">3</text>
+      <text x="28" y="190" text-anchor="end">6</text>
+      <text x="274" y="20">6</text>
+      <text x="226" y="140" text-anchor="end">6</text>
+    </g>
+    <g font-size="13" fill="#555">
+      <text x="62" y="56" text-anchor="end">G</text><text x="77" y="164">D</text>
+      <text x="141" y="77">E</text><text x="202" y="76" text-anchor="middle">K</text>
+      <text x="400" y="76" text-anchor="end">K</text>
+    </g>
+    <g font-size="14" fill="#1a1a1a" text-anchor="middle">
+      <text x="118" y="240">mit Strebe, Gelenk in G</text>
+      <text x="316" y="240">ohne Strebe, Ecke steif</text>
+    </g>
+    <text x="210" y="264" font-size="13" fill="#555" text-anchor="middle">M in kNm, auf der Zugseite</text>
+  </svg>
+  <ul>
+    <li>An einer Ecke aus zwei Stäben ohne äußeres Moment läuft <i>M</i> mit gleichem Betrag herum.</li>
+    <li>Die Zugseite bleibt dabei außen oder innen. Mit der Faser innen bleibt auch das Vorzeichen.</li>
+    <li>Im rechten Winkel tauschen <i>N</i> und <i>Q</i> die Rollen, wie am Knoten G in der Sitzung.</li>
+    <li>Die Lagerreaktionen ändern sich durch die Strebe nicht. Sie verteilt nur das Moment anders.</li>
+    <li>Grenze: Treffen sich drei Stäbe oder greift an der Ecke ein Moment an, gilt nur noch das
+      Gleichgewicht am freigeschnittenen Knoten.</li>
+  </ul>
+</details>
+
+<footer>N und Q in kN, M in kNm. Vorzeichen nach Gross et al., Technische Mechanik 1. Ebenes Modell
+im Gleichgewicht, Eigengewicht vernachlässigt. Zur Demo mit Strebe:
+<a href="../karussell/">Kettenkarussell</a>.</footer>
+</main>
+<script>
+(function () {
+  'use strict';
+  const fragen = [
+    {
+      titel: 'Lager',
+      text: 'Wie groß ist das Einspannmoment <i>M</i><sub>A</sub> am Mastfuß?',
+      optionen: [
+        ['0 kNm, da die Strebe fehlt', 'Die Strebe fehlt, die Last aber nicht. Stellen Sie die Momentensumme um A am Gesamtsystem auf.'],
+        ['3 kNm', '3 kNm hatte der Ausleger mit Strebe in E. Am Mastfuß zählt die ganze Ausladung bis K.'],
+        ['7 kNm', 'Der Hebelarm von <i>F</i> um A ist der waagerechte Abstand. Die Höhe von 7 m zählt bei einer senkrechten Kraft nicht.'],
+        ['6 kNm', '']
+      ],
+      richtig: 3,
+      erklaerung: 'Momentensumme um A: <i>M</i><sub>A</sub> = <i>F</i> · 6 m = 6 kNm, derselbe Wert wie mit Strebe. ' +
+        'Bei einer einzigen Einspannung folgen die drei Lagerreaktionen allein aus der Last und ihrer Lage.'
+    },
+    {
+      titel: 'Ausleger an der Ecke',
+      text: 'Wie groß ist das Moment im Ausleger direkt rechts von G, und wo liegt die Zugseite?',
+      optionen: [
+        ['0 kNm, wie im Gelenk', 'In G sitzt kein Gelenk mehr. Schneiden Sie direkt rechts von G und nehmen Sie das rechte Teil. Dort greift nur <i>F</i> an.'],
+        ['6 kNm, Zug oben', ''],
+        ['6 kNm, Zug unten', 'Der Betrag stimmt. Ein Kragarm mit Last am Ende biegt sich nach unten. Welche Seite wird dabei gedehnt?'],
+        ['3 kNm, Zug oben', '3 kNm hatte der Ausleger mit Strebe in E. Ohne Strebe ist er ein Kragarm von 6 m Länge.']
+      ],
+      richtig: 1,
+      erklaerung: 'Rechtes Teil: <i>M</i> = −<i>F</i> · 6 m = −6 kNm. Negativ heißt Zug auf der Seite ohne Faser, also oben. ' +
+        'Die Ecke und ihre Schweißnaht müssen dieses Moment übertragen.'
+    },
+    {
+      titel: 'Durch die Ecke',
+      text: 'Wie groß ist das Moment im Mast direkt unter G, und wo liegt die Zugseite?',
+      optionen: [
+        ['0 kNm', 'Die Ecke ist biegesteif. Schneiden Sie die Ecke frei: Das Moment des Auslegers braucht dort ein Gegenmoment.'],
+        ['3 kNm, Zug links', 'Das Moment teilt sich nicht auf. An der Ecke treffen sich nur zwei Stäbe.'],
+        ['6 kNm, Zug rechts, also innen', 'Der Betrag stimmt. Die Last biegt den Mast zur Last hin. Welche Seite wird dabei gedehnt?'],
+        ['6 kNm, Zug links, also außen', '']
+      ],
+      richtig: 3,
+      erklaerung: 'An der Ecke greift kein äußeres Moment an. Das Gleichgewicht am Eckknoten verlangt deshalb im Mast ' +
+        'denselben Betrag wie im Ausleger. Die Zugseite bleibt außen: am Ausleger oben, am Mast links.'
+    },
+    {
+      titel: 'Normalkraft im Mast',
+      text: 'Welche Normalkraft hat der Mast?',
+      optionen: [
+        ['1 kN Druck', ''],
+        ['1 kN Zug', 'Mit Strebe zog der Ausleger den Mastkopf nach oben, daher kam dort der Zug. Ohne Strebe drückt nur die Last.'],
+        ['0 kN', 'Schneiden Sie den Mast und nehmen Sie das obere Teil. Welche senkrechte Kraft greift dort an?'],
+        ['2,5 kN Druck', '2,5 kN Druck hatte die Strebe. Ohne Strebe gibt es keine Hebelwirkung, die die Last vergrößert.']
+      ],
+      richtig: 0,
+      erklaerung: 'Oberes Teil, senkrecht: Nur <i>F</i> = 1 kN wirkt nach unten, also <i>N</i> = −1 kN über die ganze Höhe. ' +
+        'Die Querkraft des Auslegers wird an der Ecke zur Normalkraft des Mastes, wie am Knoten G mit Gelenk.'
+    },
+    {
+      titel: 'Verlauf im Mast',
+      text: 'Wie verläuft das Moment im Mast von A bis G?',
+      optionen: [
+        ['linear von 6 kNm unten auf 0 oben', 'So sah es mit Strebe oberhalb von D aus. Welche Querkraft hat der Mast jetzt?'],
+        ['konstant 6 kNm', ''],
+        ['linear von 0 unten auf 6 kNm oben', 'Am Fuß muss <i>M</i> gleich dem Einspannmoment sein, und das ist nicht null.']
+      ],
+      richtig: 1,
+      erklaerung: 'Am Mast greift keine waagerechte Kraft an, also ist <i>Q</i> = 0. Wegen <i>M</i>′ = <i>Q</i> bleibt <i>M</i> konstant. ' +
+        'Kontrolle: am Fuß gleich <i>M</i><sub>A</sub>, an der Ecke gleich dem Moment im Ausleger.'
+    },
+    {
+      titel: 'Wozu die Strebe?',
+      text: 'Vergleichen Sie das größte Moment im Ausleger mit und ohne Strebe.',
+      optionen: [
+        ['in beiden Fällen 6 kNm', 'Mit Strebe ist der Ausleger in E gestützt. Wie groß ist das Moment dort, mit dem Hebel von E bis K?'],
+        ['mit Strebe 6 kNm, ohne 3 kNm', 'Umgekehrt. Ohne Strebe hat der Ausleger nur die Ecke als Halt.'],
+        ['mit Strebe 3 kNm, ohne 6 kNm', '']
+      ],
+      richtig: 2,
+      erklaerung: 'Mit Strebe liegt das größte Moment in E: 1 kN · 3 m = 3 kNm. Ohne Strebe ist der Ausleger ein Kragarm, ' +
+        '6 kNm in der Ecke. Dafür drückt die Strebe mit 2,5 kN. Am Mastfuß bleibt es in beiden Fällen bei 6 kNm.'
+    }
+  ];
+
+  const ziel = document.getElementById('fragen');
+  const stand = document.getElementById('stand');
+  const zustand = fragen.map(() => ({ versuche: 0, geloest: false }));
+
+  function zeigeStand() {
+    const geloest = zustand.filter((z) => z.geloest).length;
+    const ersterVersuch = zustand.filter((z) => z.geloest && z.versuche === 1).length;
+    stand.textContent = geloest < fragen.length
+      ? `Gelöst: ${geloest} von ${fragen.length}`
+      : `Fertig. Beim ersten Versuch richtig: ${ersterVersuch} von ${fragen.length}. Lösungsbild unten.`;
+    if (geloest === fragen.length) document.getElementById('loesung').open = true;
+  }
+
+  fragen.forEach((f, i) => {
+    const feld = document.createElement('fieldset');
+    feld.className = 'frage';
+    const name = `f${i}`;
+    feld.innerHTML = `<legend>${i + 1}. ${f.titel}</legend><p>${f.text}</p>` +
+      f.optionen.map((o, j) => `<label><input type="radio" name="${name}" value="${j}"><span>${o[0]}</span></label>`).join('') +
+      '<button type="button">Prüfen</button><div class="rueck" aria-live="polite"></div>';
+    const knopf = feld.querySelector('button');
+    const rueck = feld.querySelector('.rueck');
+    knopf.addEventListener('click', () => {
+      const wahl = feld.querySelector('input:checked');
+      if (!wahl) { rueck.className = 'rueck falsch'; rueck.innerHTML = 'Bitte zuerst eine Antwort wählen.'; return; }
+      const j = Number(wahl.value);
+      zustand[i].versuche += 1;
+      if (j === f.richtig) {
+        zustand[i].geloest = true;
+        rueck.className = 'rueck richtig';
+        rueck.innerHTML = `<b>Richtig.</b> ${f.erklaerung}`;
+        feld.querySelectorAll('input').forEach((e) => { e.disabled = true; });
+        knopf.disabled = true;
+      } else {
+        rueck.className = 'rueck falsch';
+        rueck.innerHTML = `<b>Noch nicht.</b> ${f.optionen[j][1]}`;
+      }
+      zeigeStand();
+    });
+    ziel.appendChild(feld);
+  });
+  zeigeStand();
+})();
+</script>
+</body>
+</html>
