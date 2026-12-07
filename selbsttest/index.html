@@ -17,6 +17,8 @@
   .frage { border: 1.5px solid var(--rand); border-radius: 8px; padding: 8px 10px 10px; margin: 14px 0; }
   .frage legend { font-weight: 600; color: var(--akzent); padding: 0 4px; }
   .frage p { margin: 2px 0 6px; }
+  .frage .kopf { display: grid; grid-template-columns: 1fr 132px; gap: 10px; align-items: start; }
+  .frage .kopf svg { width: 132px; margin: 0; }
   .frage label { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 5px 0;
                  border: 1.5px solid var(--rand); border-radius: 6px; }
   .frage label:has(input:checked) { border-color: var(--akzent); background: var(--flaeche); }
@@ -145,6 +147,7 @@ im Gleichgewicht, Eigengewicht vernachlässigt. Zur Demo mit Strebe:
   const fragen = [
     {
       titel: 'Lager',
+      mark: 'A',
       text: 'Wie groß ist das Einspannmoment <i>M</i><sub>A</sub> am Mastfuß?',
       optionen: [
         ['0 kNm, da die Strebe fehlt', 'Die Strebe fehlt, die Last aber nicht. Stellen Sie die Momentensumme um A am Gesamtsystem auf.'],
@@ -158,6 +161,7 @@ im Gleichgewicht, Eigengewicht vernachlässigt. Zur Demo mit Strebe:
     },
     {
       titel: 'Ausleger an der Ecke',
+      mark: 'aus',
       text: 'Wie groß ist das Moment im Ausleger direkt rechts von G, und wo liegt die Zugseite?',
       optionen: [
         ['0 kNm, wie im Gelenk', 'In G sitzt kein Gelenk mehr. Schneiden Sie direkt rechts von G und nehmen Sie das rechte Teil. Dort greift nur <i>F</i> an.'],
@@ -171,6 +175,7 @@ im Gleichgewicht, Eigengewicht vernachlässigt. Zur Demo mit Strebe:
     },
     {
       titel: 'Durch die Ecke',
+      mark: 'mastkopf',
       text: 'Wie groß ist das Moment im Mast direkt unter G, und wo liegt die Zugseite?',
       optionen: [
         ['0 kNm', 'Die Ecke ist biegesteif. Schneiden Sie die Ecke frei: Das Moment des Auslegers braucht dort ein Gegenmoment.'],
@@ -184,6 +189,7 @@ im Gleichgewicht, Eigengewicht vernachlässigt. Zur Demo mit Strebe:
     },
     {
       titel: 'Normalkraft im Mast',
+      mark: 'mastschnitt',
       text: 'Welche Normalkraft hat der Mast?',
       optionen: [
         ['1 kN Druck', ''],
@@ -197,6 +203,7 @@ im Gleichgewicht, Eigengewicht vernachlässigt. Zur Demo mit Strebe:
     },
     {
       titel: 'Verlauf im Mast',
+      mark: 'mast',
       text: 'Wie verläuft das Moment im Mast von A bis G?',
       optionen: [
         ['linear von 6 kNm unten auf 0 oben', 'So sah es mit Strebe oberhalb von D aus. Welche Querkraft hat der Mast jetzt?'],
@@ -209,6 +216,7 @@ im Gleichgewicht, Eigengewicht vernachlässigt. Zur Demo mit Strebe:
     },
     {
       titel: 'Wozu die Strebe?',
+      mark: 'strebe',
       text: 'Vergleichen Sie das größte Moment im Ausleger mit und ohne Strebe.',
       optionen: [
         ['in beiden Fällen 6 kNm', 'Mit Strebe ist der Ausleger in E gestützt. Wie groß ist das Moment dort, mit dem Hebel von E bis K?'],
@@ -220,6 +228,42 @@ im Gleichgewicht, Eigengewicht vernachlässigt. Zur Demo mit Strebe:
         '6 kNm in der Ecke. Dafür drückt die Strebe mit 2,5 kN. Am Mastfuß bleibt es in beiden Fällen bei 6 kNm.'
     }
   ];
+
+  const rot = '#a8392c';
+  const marken = {
+    A: ['Mastfuß A markiert', `<circle cx="26" cy="110" r="9" fill="none" stroke="${rot}" stroke-width="3"/>`],
+    aus: ['Schnitt im Ausleger direkt rechts von G',
+      `<line x1="42" y1="9" x2="42" y2="29" stroke="${rot}" stroke-width="3"/>`],
+    mastkopf: ['Schnitt im Mast direkt unter G',
+      `<line x1="16" y1="36" x2="36" y2="36" stroke="${rot}" stroke-width="3"/>`],
+    mastschnitt: ['Schnitt in halber Höhe des Mastes',
+      `<line x1="16" y1="64" x2="36" y2="64" stroke="${rot}" stroke-width="3"/>`],
+    mast: ['Mast von A bis G markiert',
+      `<line x1="26" y1="108" x2="26" y2="22" stroke="${rot}" stroke-width="9" stroke-opacity="0.45"/>`],
+    strebe: ['frühere Strebe von D nach E gestrichelt, Ausleger markiert',
+      `<line x1="26" y1="71" x2="65" y2="19" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="4 3"/>` +
+      `<circle cx="26" cy="71" r="2.5" fill="#fff" stroke="#8a8a8a"/><circle cx="65" cy="19" r="2.5" fill="#fff" stroke="#8a8a8a"/>` +
+      `<text x="31" y="78" font-size="10" fill="#8a8a8a">D</text><text x="70" y="32" font-size="10" fill="#8a8a8a">E</text>` +
+      `<line x1="30" y1="19" x2="104" y2="19" stroke="${rot}" stroke-width="9" stroke-opacity="0.45"/>`]
+  };
+  function skizze(mark) {
+    const [text, zeichnung] = marken[mark];
+    return `<svg viewBox="0 0 132 124" role="img" aria-label="Skizze: ${text}">` +
+      '<g stroke="#1a1a1a" stroke-width="1.2"><line x1="12" y1="110" x2="40" y2="110" stroke-width="2"/>' +
+      '<line x1="16" y1="110" x2="11" y2="116"/><line x1="23" y1="110" x2="18" y2="116"/>' +
+      '<line x1="30" y1="110" x2="25" y2="116"/><line x1="37" y1="110" x2="32" y2="116"/></g>' +
+      '<line x1="26" y1="110" x2="26" y2="19" stroke="#1a1a1a" stroke-width="3.5"/>' +
+      '<line x1="25" y1="19" x2="104" y2="19" stroke="#1a1a1a" stroke-width="3.5"/>' +
+      '<polygon points="28,21 36,21 28,29" fill="#1a1a1a"/>' +
+      '<line x1="104" y1="23" x2="104" y2="44" stroke="#1f4e79" stroke-width="2.5"/>' +
+      '<polygon points="104,52 99.5,42 108.5,42" fill="#1f4e79"/>' +
+      '<text x="99" y="40" text-anchor="end" font-size="11" fill="#1f4e79" font-style="italic">F</text>' +
+      '<g font-size="11" font-weight="600" fill="#1a1a1a"><text x="44" y="108">A</text>' +
+      '<text x="20" y="15" text-anchor="end">G</text><text x="110" y="15">K</text></g>' +
+      '<g font-size="10" fill="#555"><text x="65" y="11" text-anchor="middle">6 m</text>' +
+      '<text x="20" y="92" text-anchor="end">7 m</text></g>' +
+      zeichnung + '</svg>';
+  }
 
   const ziel = document.getElementById('fragen');
   const stand = document.getElementById('stand');
@@ -238,7 +282,7 @@ im Gleichgewicht, Eigengewicht vernachlässigt. Zur Demo mit Strebe:
     const feld = document.createElement('fieldset');
     feld.className = 'frage';
     const name = `f${i}`;
-    feld.innerHTML = `<legend>${i + 1}. ${f.titel}</legend><p>${f.text}</p>` +
+    feld.innerHTML = `<legend>${i + 1}. ${f.titel}</legend><div class="kopf"><p>${f.text}</p>${skizze(f.mark)}</div>` +
       f.optionen.map((o, j) => `<label><input type="radio" name="${name}" value="${j}"><span>${o[0]}</span></label>`).join('') +
       '<button type="button">Prüfen</button><div class="rueck" aria-live="polite"></div>';
     const knopf = feld.querySelector('button');
