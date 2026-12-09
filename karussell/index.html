@@ -65,8 +65,11 @@ Eigengewicht vernachlässigt.</footer>
   const FARBE = { linie: '#1a1a1a', akzent: '#1f4e79', N: '#2d6a4f', Q: '#1f4e79', M: '#8a3b12',
                   gedimmt: '#8a8a8a', last: '#444', koerper: '#e8e8e8', lack: '#a8392c',
                   lackDunkel: '#6e241c', stahl: '#454a4f', chrom: '#c9ced3', rohr: '#5b6168',
-                  gold: '#d4a72c', creme: '#f5ecd7', boden: '#ececec' };
+                  gold: '#d4a72c', creme: '#f5ecd7', boden: '#ececec',
+                  marker: '#ffe45c' };
   const FLAECHE = { N: 'rgba(45,106,79,0.15)', Q: 'rgba(31,78,121,0.15)', M: 'rgba(138,59,18,0.15)' };
+  const KARTE = { E: { grund: '#F0E442', schrift: '#1a1a1a' }, G: { grund: '#56B4E9', schrift: '#1a1a1a' },
+                  D: { grund: '#E69F00', schrift: '#1a1a1a' }, A: { grund: '#0072B2', schrift: '#ffffff' } };
   const EPS = 1e-9;
   const TOL = 1e-6;
   const null0 = (v) => (Math.abs(v) < EPS ? 0 : v);
@@ -500,26 +503,24 @@ Eigengewicht vernachlässigt.</footer>
     sitz(-6, false);
     sitz(6, true);
     const kb = { 'font-style': 'italic', 'font-size': 24 };
-    text(s, X(-0.62), Y(0.35), 'A', Object.assign({ 'text-anchor': 'end' }, kb));
-    text(s, X(-0.55), Y(2.55), 'D', Object.assign({ 'text-anchor': 'end' }, kb));
+    const marken = [['A', 0, 0, X(-0.62), Y(0.35)], ['D', 0.3, 3, X(-0.55), Y(2.55)],
+      ['G', 0.32, 7, X(0.32) - 20, Y(7) + 30], ['E', 3, 7, X(3.3), Y(6.45)]];
+    for (const [b, , , lx, ly] of marken)
+      text(s, lx, ly, b, Object.assign({ 'text-anchor': b === 'E' ? 'start' : 'end' }, kb));
     text(s, X(6.3), Y(6.55), 'K', kb);
     text(s, X(5.1), Y(2.15), 'Fahrgast mit Sitz', { 'text-anchor': 'end', 'font-size': 19 });
     text(s, X(5.1), Y(2.15) + 23, '100 kg', { 'text-anchor': 'end', 'font-size': 19 });
     text(s, X(-3.9), Y(1.0), 'leer', { 'text-anchor': 'middle', 'font-size': 20, fill: FARBE.gedimmt });
-    const gx = X(0.32), gy = Y(7);
-    el('circle', { cx: gx + 30, cy: gy + 12, r: 84, fill: 'white', 'fill-opacity': 0.8,
-      stroke: FARBE.akzent, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, s);
-    bolzen(0.32, 7, 5.5);
-    text(s, gx - 20, gy + 30, 'G', Object.assign({ 'text-anchor': 'end' }, kb));
-    text(s, X(3.3), Y(6.45), 'E', kb);
-    const gp = c.dataset.pfeile !== undefined
-      ? el('g', { class: 'fragment', 'data-fragment-index': c.dataset.pfeile }, s) : s;
-    for (const [b, w] of [['A', 90], ['B', 40], ['C', -35]]) {
-      const ux = Math.cos(w * Math.PI / 180), uy = Math.sin(w * Math.PI / 180);
-      pfeil(gp, gx + 9 * ux, gy + 9 * uy, gx + 60 * ux, gy + 60 * uy, FARBE.akzent, 4);
-      const lx = gx + 78 * ux, ly = gy + 78 * uy;
-      el('rect', { x: lx - 12, y: ly - 12, width: 24, height: 24, rx: 4, fill: FARBE.akzent }, gp);
-      text(gp, lx, ly + 7, b, { 'text-anchor': 'middle', fill: 'white', 'font-weight': 700, 'font-size': 19 });
+    const gp = c.dataset.punkte !== undefined
+      ? el('g', { class: 'fragment', 'data-fragment-index': c.dataset.punkte }, s) : s;
+    for (const [b, x, y, lx, ly] of marken) {
+      const f = KARTE[b];
+      el('circle', { cx: X(x), cy: Y(y), r: 13, fill: 'none', stroke: FARBE.linie, 'stroke-width': 7 }, gp);
+      el('circle', { cx: X(x), cy: Y(y), r: 13, fill: 'none', stroke: f.grund, 'stroke-width': 4.5 }, gp);
+      const mx = b === 'E' ? lx + 9 : lx - 9, my = ly - 8;
+      el('rect', { x: mx - 15, y: my - 15, width: 30, height: 30, rx: 5, fill: f.grund,
+        stroke: FARBE.linie, 'stroke-width': 1.5 }, gp);
+      text(gp, mx, my + 8, b, { 'text-anchor': 'middle', fill: f.schrift, 'font-weight': 700, 'font-size': 22 });
     }
   };
 
@@ -580,19 +581,103 @@ Eigengewicht vernachlässigt.</footer>
     text(s, A[0] - 20, (D[1] + A[1]) / 2, 'Mast', links(grau));
     text(s, (Ea[0] + Ka[0]) / 2 + 20, Ga[1] + 40, 'Ausleger', Object.assign({ 'text-anchor': 'middle' }, grau));
     text(s, (G[0] + Ga[0]) / 2 + 10, 34, 'actio = reactio', { fill: FARBE.akzent, 'font-size': 22, 'text-anchor': 'middle' });
-    if (c.dataset.c !== undefined) {
-      const gc = el('g', { class: 'fragment', 'data-fragment-index': c.dataset.c }, s);
+    if (c.dataset.kopf !== undefined) {
+      const gc = el('g', { class: 'fragment', 'data-fragment-index': c.dataset.kopf }, s);
       const fx = -r.GH, fy = -r.GV, n = Math.hypot(fx, fy), ux = fx / n, uy = -fy / n;
       pfeil(gc, G[0] + 10 * ux, G[1] + 10 * uy, G[0] + 92 * ux, G[1] + 92 * uy, FARBE.lack, 5);
-      const lx = G[0] + 112 * ux, ly = G[1] + 112 * uy;
-      el('rect', { x: lx - 13, y: ly - 13, width: 26, height: 26, rx: 4, fill: FARBE.lack }, gc);
-      text(gc, lx, ly + 7, 'C', { 'text-anchor': 'middle', fill: 'white', 'font-weight': 700, 'font-size': 20 });
     }
   };
 
   arten['kar-verlauf'] = function (c) {
     const s = svg(c, 1100, 410);
     zeichneVerlaeufe(s, karussell(KAR), null, 33.6, 382);
+  };
+
+  arten['kar-bereiche'] = function (c) {
+    const r = karussell(KAR), p = r.p, s = svg(c, 640, 545), T = abb(190, 470, 46), X = T.X, Y = T.Y;
+    const x0 = X(0), yG = Y(r.H), lastText = `F = ${zahl(p.F)} kN`;
+    const fs = { stroke: FARBE.linie, 'stroke-width': 1.5, 'stroke-dasharray': '8 6' };
+    const faserMast = (g, t0, t1) => el('line', Object.assign({ x1: x0 + 11, y1: t0 ? Y(t0) : Y(0) - 4,
+      x2: x0 + 11, y2: t1 < r.H ? Y(t1) : yG + 16 }, fs), g);
+    const faserAus = (g, s0, s1) => el('line', Object.assign({ x1: s0 ? X(s0) : x0 + 16, y1: yG + 11,
+      x2: X(s1), y2: yG + 11 }, fs), g);
+    function modell(g) {
+      faserMast(g, 0, r.H); faserAus(g, 0, p.L);
+      zeichneStruktur(g, r, T, { dicke: 7, last: 'oben', lastText });
+      achsen(g, x0 + 60, Y(0) - 22, [0, -1], [1, 0]);
+      achsen(g, X(p.L) + 34, yG + 34, [1, 0], [0, 1], 40);
+      masskette(g, [0, p.a, p.L], X, yG - 118, false);
+      masskettev(g, [0, p.h, r.H], Y, x0 - 90);
+    }
+    modell(el('g', { opacity: 0.28 }, s));
+    modell(el('g', { class: 'fragment fade-out', 'data-fragment-index': 0 }, s));
+
+    const BEREICHE = [
+      { titel: 'Ausleger G bis E', aus: true, von: 0, bis: p.a },
+      { titel: 'Ausleger E bis K', aus: true, von: p.a, bis: p.L },
+      { titel: 'Mast D bis G', aus: false, von: p.h, bis: r.H },
+      { titel: 'Mast A bis D', aus: false, von: 0, bis: p.h },
+    ];
+    const gx = { 'font-style': 'italic', fill: FARBE.gedimmt };
+    const ak = { fill: FARBE.akzent }, re = (attr) => Object.assign({ 'text-anchor': 'end' }, attr);
+    const xE = X(p.a), yD = Y(p.h), yA = Y(0);
+    function kraefteAusleger(g) {
+      pfeil(g, x0 - 66, yG, x0 - 9, yG, FARBE.akzent, 3.5);
+      bez(g, x0 - 66, yG + 30, 'G', 'H', '', ak);
+      pfeil(g, x0, yG + 72, x0, yG + 10, FARBE.akzent, 3.5);
+      bez(g, x0 - 10, yG + 64, 'G', 'V', '', re(ak));
+      const ux = -r.ex, uy = r.ey;
+      pfeil(g, xE + 8 * ux, yG + 8 * uy, xE + 86 * ux, yG + 86 * uy, FARBE.akzent, 3.5);
+      bez(g, xE + 86 * ux + 10, yG + 86 * uy + 14, 'S', '', '', ak);
+      pfeil(g, X(p.L), yG - 92, X(p.L), yG - 8, FARBE.akzent, 4);
+      text(g, X(p.L) - 12, yG - 60, lastText, re(ak));
+    }
+    function kraefteMast(g) {
+      pfeil(g, x0 + 66, yG, x0 + 9, yG, FARBE.akzent, 3.5);
+      bez(g, x0 + 30, yG - 14, 'G', 'H', '', ak);
+      pfeil(g, x0, yG - 74, x0, yG - 10, FARBE.akzent, 3.5);
+      bez(g, x0 - 12, yG - 44, 'G', 'V', '', re(ak));
+      const ux = r.ex, uy = -r.ey;
+      pfeil(g, x0 + 8 * ux, yD + 8 * uy, x0 + 86 * ux, yD + 86 * uy, FARBE.akzent, 3.5);
+      bez(g, x0 + 86 * ux + 10, yD + 86 * uy + 14, 'S', '', '', ak);
+      el('rect', { x: x0 - 46, y: yA + 1, width: 92, height: 17, fill: 'white' }, g);
+      drehpfeil(g, x0, yA, 32, 170, 20, FARBE.last, 3);
+      bez(g, x0 + 40, yA + 28, 'M', 'A', '', { fill: FARBE.last });
+      pfeil(g, x0, yA + 64, x0, yA + 4, FARBE.last, 3, { saum: [0.3, 0.75] });
+      bez(g, x0 - 12, yA + 58, 'A', 'V', '', re({ fill: FARBE.last }));
+    }
+    BEREICHE.forEach((b, i) => {
+      const g = el('g', { class: 'fragment fade-in-then-out', 'data-fragment-index': i }, s);
+      const P = (t) => (b.aus ? [X(t), yG] : [x0, Y(t)]);
+      const [xa, ya] = P(b.von), [xb, yb] = P(b.bis), [xm, ym] = P((b.von + b.bis) / 2);
+      if (b.aus) faserAus(g, b.von, b.bis); else faserMast(g, b.von, b.bis);
+      const [ka, kb] = b.aus ? [P(0), P(p.L)] : [P(0), P(r.H)];
+      el('line', { x1: ka[0], y1: ka[1], x2: kb[0], y2: kb[1], stroke: FARBE.linie, 'stroke-width': 7 }, g);
+      el('line', { x1: xa, y1: ya, x2: xb, y2: yb, stroke: FARBE.akzent, 'stroke-width': 9 }, g);
+      if (b.aus) kraefteAusleger(g); else kraefteMast(g);
+      gelenk(g, x0, yG, 8);
+      if (b.aus) gelenk(g, xE, yG, 6); else gelenk(g, x0, yD, 6);
+      const q = b.aus ? [0, 1] : [1, 0];
+      el('line', { x1: xm - 32 * q[0], y1: ym - 32 * q[1], x2: xm + 32 * q[0], y2: ym + 32 * q[1],
+        stroke: FARBE.lack, 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+      if (b.aus) {
+        el('line', { x1: x0, y1: yG - 46, x2: x0, y2: yG - 26, stroke: FARBE.gedimmt, 'stroke-width': 2 }, g);
+        pfeil(g, x0, yG - 36, xm, yG - 36, FARBE.gedimmt, 2);
+        text(g, (x0 + xm) / 2, yG - 46, 'x', Object.assign({ 'text-anchor': 'middle' }, gx));
+      } else {
+        el('line', { x1: x0 - 66, y1: Y(0), x2: x0 - 46, y2: Y(0), stroke: FARBE.gedimmt, 'stroke-width': 2 }, g);
+        pfeil(g, x0 - 56, Y(0), x0 - 56, ym, FARBE.gedimmt, 2);
+        text(g, x0 - 66, (Y(0) + ym) / 2 + 8, 'x', Object.assign({ 'text-anchor': 'end' }, gx));
+      }
+      text(g, X(2.6), Y(1.2), b.titel, { fill: FARBE.akzent, 'font-size': 32, 'font-weight': 600 });
+    });
+
+    const k = { 'font-style': 'italic', 'text-anchor': 'end' };
+    text(s, x0 - 26, Y(0) - 6, 'A', k);
+    text(s, x0 - 20, Y(p.h) + 8, 'D', k);
+    text(s, x0 - 18, yG - 12, 'G', k);
+    text(s, X(p.a) + 26, yG + 40, 'E', { 'font-style': 'italic' });
+    text(s, X(p.L) - 8, yG + 40, 'K', k);
   };
 
   const DEMO = { h: [1, 5, 0.5], a: [2, 6, 0.5], kg: [0, 150, 10], w: [0, 45, 5] };
@@ -779,29 +864,87 @@ Eigengewicht vernachlässigt.</footer>
       fill: 'none', stroke: FARBE.gedimmt, 'stroke-width': 1.5 }, s);
     text(s, tx + 38, ty + 21, '45°', Object.assign({ 'text-anchor': 'start' }, gr));
     const ym = y + 46;
-    el('line', { x1: x0, y1: ym, x2: x2, y2: ym, stroke: FARBE.gedimmt, 'stroke-width': 1.5 }, s);
-    for (const x of [x0, x1, x2]) el('line', { x1: x, y1: ym - 7, x2: x, y2: ym + 7, stroke: FARBE.gedimmt, 'stroke-width': 1.5 }, s);
+    const kette = (g, xb) => {
+      el('line', { x1: x0, y1: ym, x2: xb, y2: ym, stroke: FARBE.gedimmt, 'stroke-width': 1.5 }, g);
+      for (const x of [x0, x1, x2]) if (x <= xb)
+        el('line', { x1: x, y1: ym - 7, x2: x, y2: ym + 7, stroke: FARBE.gedimmt, 'stroke-width': 1.5 }, g);
+    };
+    kette(s, x2);
     for (const [a, b] of [[x0, x1], [x1, x2]])
       text(s, (a + b) / 2, ym + 26, 'a', { 'text-anchor': 'middle', fill: FARBE.gedimmt, 'font-style': 'italic' });
     achsen(s, 600, 42, [1, 0], [0, 1], 40);
+    if (c.dataset.schnitt !== undefined) {
+      const g = el('g', { class: 'fragment', 'data-fragment-index': c.dataset.schnitt }, s);
+      const xs = 214, spalt = 12;
+      el('rect', { x: x0 - 26, y: y - 50, width: xs - x0 + 26, height: 110, fill: 'white' }, g);
+      kette(g, xs);
+      const grau = el('g', { opacity: 0.28 }, g);
+      el('line', { x1: x0, y1: y - 46, x2: x0, y2: y + 46, stroke: FARBE.linie, 'stroke-width': 3 }, grau);
+      for (let v = y - 46; v < y + 46; v += 10)
+        el('line', { x1: x0, y1: v, x2: x0 - 12, y2: v + 12, stroke: FARBE.linie, 'stroke-width': 1.5 }, grau);
+      el('line', { x1: x0 + 4, y1: y + 11, x2: xs - spalt, y2: y + 11, stroke: FARBE.linie, 'stroke-width': 1.5,
+        'stroke-dasharray': '8 6' }, grau);
+      el('line', { x1: x0, y1: y, x2: xs - spalt, y2: y, stroke: FARBE.linie, 'stroke-width': 7 }, grau);
+      const kur = (farbe, mehr) => Object.assign({ fill: farbe, 'font-style': 'italic' }, mehr || {});
+      drehpfeil(g, xs, y, 34, 68, 292, FARBE.M, 3);
+      text(g, xs + 28, y - 40, 'M', kur(FARBE.M));
+      pfeil(g, xs - 2, y, xs - 86, y, FARBE.akzent, 3.5, { saum: [0.25, 0.6] });
+      text(g, xs - 72, y - 12, 'N', kur(FARBE.akzent, { 'text-anchor': 'end' }));
+      pfeil(g, xs - 12, y + 22, xs - 12, y - 70, FARBE.akzent, 3.5, { saum: [0.4, 0.8] });
+      text(g, xs - 24, y - 58, 'Q', kur(FARBE.akzent, { 'text-anchor': 'end' }));
+      const yx = 30, mass = { stroke: FARBE.gedimmt, 'stroke-width': 2 };
+      for (const x of [x0, xs]) el('line', Object.assign({ x1: x, y1: yx - 10, x2: x, y2: yx + 10 }, mass), g);
+      pfeil(g, x0, yx, xs, yx, FARBE.gedimmt, 2);
+      text(g, (x0 + xs) / 2, yx - 8, 'x', { 'text-anchor': 'middle', fill: FARBE.gedimmt, 'font-style': 'italic' });
+
+      if (c.dataset.marken !== undefined) {
+        const m0 = Number(c.dataset.marken), bw = 16;
+        const marke = (i) => el('g', { class: 'fragment fade-in-then-out', 'data-fragment-index': m0 + i,
+          style: 'mix-blend-mode: multiply' }, s);
+        const band = (gm, xa, ya, xb, yb) => el('line', { x1: xa, y1: ya, x2: xb, y2: yb,
+          stroke: FARBE.marker, 'stroke-width': bw, 'stroke-linecap': 'round' }, gm);
+        const gN = marke(0);
+        band(gN, xs - 6, y, xs - 80, y);
+        band(gN, tx + 6, py - 6, px - 8, py - 6);
+        const gQ = marke(1);
+        band(gQ, xs - 12, y + 16, xs - 12, y - 64);
+        band(gQ, px, ty + 6, px, py - 8);
+        const gM = marke(2), r = 34, grad = Math.PI / 180;
+        const bp = (a) => `${xs + r * Math.cos(a * grad)} ${y + r * Math.sin(a * grad)}`;
+        el('path', { d: `M ${bp(74)} A ${r} ${r} 0 1 1 ${bp(284)}`, fill: 'none', stroke: FARBE.marker,
+          'stroke-width': bw, 'stroke-linecap': 'round' }, gM);
+        band(gM, px, ty + 6, px, py - 8);
+        band(gM, xs, ym, x1, ym);
+        el('line', { x1: xs, y1: ym - 7, x2: xs, y2: ym + 7, stroke: FARBE.gedimmt, 'stroke-width': 1.5 }, gM);
+        const hebel = text(gM, (xs + x1) / 2, ym - 12, '', { 'text-anchor': 'middle', 'font-size': 21 });
+        el('tspan', { 'font-style': 'italic' }, hebel).textContent = 'a';
+        el('tspan', {}, hebel).textContent = ' − ';
+        el('tspan', { 'font-style': 'italic' }, hebel).textContent = 'x';
+      }
+    }
   };
   arten['krag-verlauf'] = function (c) {
     const s = svg(c, 700, 330), { x0, x1, x2 } = KRAG, k = 60;
     const kur = (farbe, mehr) => Object.assign({ fill: farbe, 'font-style': 'italic' }, mehr || {});
-    el('line', { x1: x1, y1: 8, x2: x1, y2: 318, stroke: FARBE.gedimmt, 'stroke-width': 1.5, 'stroke-dasharray': '5 5' }, s);
-    function bild(art, y0, h0, h1, zeichen, wert, hinweis) {
+    const st = c.dataset.stufen;
+    const stufe = (i) => (st === undefined ? s
+      : el('g', { class: 'fragment', 'data-fragment-index': Number(st) + i }, s));
+    const g2 = stufe(3);
+    el('line', { x1: x1, y1: 8, x2: x1, y2: 318, stroke: FARBE.gedimmt, 'stroke-width': 1.5, 'stroke-dasharray': '5 5' }, g2);
+    function bild(g, art, y0, h0, h1, zeichen, wert, hinweis) {
       el('polygon', { points: `${x0},${y0} ${x0},${y0 - h0} ${x1},${y0 - h1} ${x1},${y0}`, fill: FLAECHE[art],
-        stroke: FARBE[art], 'stroke-width': 2 }, s);
-      el('line', { x1: x0, y1: y0, x2: x2, y2: y0, stroke: FARBE.linie, 'stroke-width': 3 }, s);
-      text(s, 40, y0 - 12, art, kur(FARBE[art]));
-      text(s, h1 ? (x0 + x1) / 2 : x0 + 50, y0 - 12, zeichen, { 'text-anchor': 'middle', fill: FARBE[art] });
-      formel(s, x0 + 8, y0 - h0 - 9, wert, kur(FARBE[art], { 'font-weight': 600 }));
-      formel(s, x1 + 12, y0 - 12, hinweis, { fill: FARBE.gedimmt, 'font-size': 21 });
+        stroke: FARBE[art], 'stroke-width': 2 }, g);
+      el('line', { x1: x0, y1: y0, x2: x1, y2: y0, stroke: FARBE.linie, 'stroke-width': 3 }, g);
+      text(g, 40, y0 - 12, art, kur(FARBE[art]));
+      text(g, h1 ? (x0 + x1) / 2 : x0 + 50, y0 - 12, zeichen, { 'text-anchor': 'middle', fill: FARBE[art] });
+      formel(g, x0 + 8, y0 - h0 - 9, wert, kur(FARBE[art], { 'font-weight': 600 }));
+      el('line', { x1: x1, y1: y0, x2: x2, y2: y0, stroke: FARBE.linie, 'stroke-width': 3 }, g2);
+      formel(g2, x1 + 12, y0 - 12, hinweis, { fill: FARBE.gedimmt, 'font-size': 21 });
     }
     const h = k / Math.SQRT2;
-    bild('N', 70, h, h, '⊕', [['F', 'H']], ['Sprung um ', ['F', 'H']]);
-    bild('Q', 172, h, h, '⊕', [['F', 'V']], ['Sprung um ', ['F', 'V']]);
-    bild('M', 314, 72, 0, '⊖', ['−', ['F', 'V'], ' a'], ['Knick']);
+    bild(stufe(0), 'N', 70, h, h, '⊕', [['F', 'H']], ['Sprung um ', ['F', 'H']]);
+    bild(stufe(1), 'Q', 172, h, h, '⊕', [['F', 'V']], ['Sprung um ', ['F', 'V']]);
+    bild(stufe(2), 'M', 314, 72, 0, '⊖', ['−', ['F', 'V'], ' a'], ['Knick']);
   };
 
   arten['schnittufer'] = function (c) {
@@ -827,9 +970,6 @@ Eigengewicht vernachlässigt.</footer>
 
   arten['titel'] = function (c) {
     const r = karussell(KAR), s = svg(c, 1100, 240), T = abb(470, 215, 25);
-    const sk = 42 / groesstwert(r, 'M');
-    for (const st of r.staebe)
-      if (st.name !== 'strebe') verlaufStab(s, T, st, 'M', sk, { werte: false });
     zeichneStruktur(s, r, T, { dicke: 6, last: 'unten' });
   };
 
