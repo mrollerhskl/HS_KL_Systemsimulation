@@ -727,7 +727,7 @@ Eigengewicht vernachlässigt.</footer>
     const anzeige = (name, t) => { bedien.querySelector(`.tw-wert[data-fuer=${name}]`).textContent = t; };
     const skala = demoSkalen();
     let sichtbar = true;
-    let ansicht = 'skizze';
+    let ansicht = 'M';
     const druck = /print-pdf/.test(window.location.search);
 
     let zug = null;
